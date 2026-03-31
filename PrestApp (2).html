@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrestApp — Gestión de préstamos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--text:#1a1a18;--text2:#6b6a64;--text3:#9b9a94;--green:#1a9e72;--green-bg:#e6f7f1;--green-text:#0e6e50;--red:#d94f3d;--red-bg:#fdf0ee;--red-text:#9b2e1f;--amber:#d4880a;--amber-bg:#fef6e4;--amber-text:#8a5800;--blue:#2d7dd2;--blue-bg:#eaf3fc;--blue-text:#1a5a9e;--radius:10px;--radius-lg:16px;--shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);}
+body.dark{--bg:#141413;--surface:#1e1e1c;--surface2:#272724;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);--text:#eeecea;--text2:#a8a69e;--text3:#6a6860;--green:#1db87f;--green-bg:#0d2e20;--green-text:#4edba0;--red:#e8594a;--red-bg:#2e1410;--red-text:#f0846f;--amber:#e09a20;--amber-bg:#2e2008;--amber-text:#f0bc5a;--blue:#4a9de0;--blue-bg:#0e2038;--blue-text:#7bbff0;--shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.2);}
+*,*::before,*::after{transition:background-color .2s,border-color .2s,color .2s;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+.layout{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:transform .25s;}
+.sidebar-logo{padding:1.5rem 1.25rem 1rem;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);}
+.logo-mark{width:32px;height:32px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo-mark svg{width:18px;height:18px;fill:white;}
+.logo-text{font-size:16px;font-weight:600;letter-spacing:-.3px;}
+.logo-text span{color:var(--green);}
+.nav{padding:.75rem 0;flex:1;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1.25rem;font-size:13px;color:var(--text2);cursor:pointer;border-left:2px solid transparent;transition:all .15s;user-select:none;}
+.nav-item:hover{background:var(--bg);color:var(--text);}
+.nav-item.active{background:var(--green-bg);color:var(--green-text);border-left-color:var(--green);font-weight:500;}
+.nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0;}
+.nav-item.active .nav-icon{opacity:1;}
+.nav-section{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);padding:.75rem 1.25rem .25rem;}
+.sidebar-footer{padding:.75rem 1.25rem;border-top:1px solid var(--border);}
+.main{margin-left:220px;flex:1;min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.75rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.topbar-title{font-size:16px;font-weight:600;letter-spacing:-.2px;}
+.topbar-sub{font-size:12px;color:var(--text3);margin-top:1px;}
+.content{padding:1.75rem;}
+.screen{display:none;}.screen.active{display:block;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--shadow);}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:1rem;}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:1.5rem;}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.1rem 1.25rem;box-shadow:var(--shadow);}
+.metric-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.metric-value{font-size:24px;font-weight:600;letter-spacing:-.5px;}
+.metric-change{font-size:11px;margin-top:4px;}
+.up{color:var(--green);}.down{color:var(--red);}.neutral{color:var(--text3);}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);margin-bottom:1rem;}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+thead th{background:var(--surface2);padding:10px 14px;text-align:left;font-weight:500;color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--bg);}
+tbody td{padding:11px 14px;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:500;}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.b-green{background:var(--green-bg);color:var(--green-text);}.b-green::before{background:var(--green);}
+.b-red{background:var(--red-bg);color:var(--red-text);}.b-red::before{background:var(--red);}
+.b-amber{background:var(--amber-bg);color:var(--amber-text);}.b-amber::before{background:var(--amber);}
+.b-gray{background:var(--surface2);color:var(--text2);}.b-gray::before{background:var(--text3);}
+.b-blue{background:var(--blue-bg);color:var(--blue-text);}.b-blue::before{background:var(--blue);}
+.avatar{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;}
+.person{display:flex;align-items:center;gap:9px;}
+.person-name{font-weight:500;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg.full{grid-column:1/-1;}
+label{font-size:12px;font-weight:500;color:var(--text2);}
+.req{color:var(--red);margin-left:2px;}
+input,select,textarea{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 11px;font-size:13px;color:var(--text);width:100%;font-family:'DM Sans',sans-serif;transition:border-color .15s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(26,158,114,.1);}
+input.ok{border-color:var(--green);}input.err{border-color:var(--red);}
+.hint{font-size:11px;color:var(--text3);}
+.err-msg{font-size:11px;color:var(--red-text);display:none;}
+.ok-msg{font-size:11px;color:var(--green-text);display:none;}
+.alert{border-radius:var(--radius);padding:10px 12px;font-size:12px;margin-bottom:10px;display:none;gap:8px;align-items:flex-start;line-height:1.5;}
+.alert.show{display:flex;}
+.a-warn{background:var(--amber-bg);color:var(--amber-text);border:1px solid rgba(212,136,10,.2);}
+.a-err{background:var(--red-bg);color:var(--red-text);border:1px solid rgba(217,79,61,.2);}
+.a-info{background:var(--blue-bg);color:var(--blue-text);border:1px solid rgba(45,125,210,.2);}
+.a-ok{background:var(--green-bg);color:var(--green-text);border:1px solid rgba(26,158,114,.2);}
+.btn{border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:var(--radius);padding:8px 16px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;font-weight:500;transition:all .15s;}
+.btn:hover{background:var(--bg);}
+.btn-primary{background:var(--green);color:white;border-color:var(--green);}
+.btn-primary:hover{background:#148a62;border-color:#148a62;}
+.btn-primary:disabled{background:#9FE1CB;cursor:not-allowed;border-color:#9FE1CB;}
+.btn-danger{background:var(--red-bg);color:var(--red-text);border-color:rgba(217,79,61,.2);}
+.btn-danger:hover{background:#fce4e0;}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);}
+.steps{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;overflow:hidden;}
+.step-tab{flex:1;padding:11px 8px;text-align:center;font-size:12px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+.step-tab.active{color:var(--green-text);border-bottom-color:var(--green);font-weight:500;background:var(--green-bg);}
+.step-tab.done{color:var(--green);}
+.step-tab.err-tab{color:var(--red-text);}
+.step-n{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:10px;margin-right:4px;background:var(--surface2);}
+.step-tab.active .step-n{background:var(--green);color:white;}
+.step-tab.done .step-n{background:var(--green-bg);color:var(--green-text);}
+.step-panel{display:none;}.step-panel.active{display:block;}
+.preview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1rem;}
+.pv-item{background:var(--surface2);border-radius:var(--radius);padding:.85rem;}
+.pv-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:5px;}
+.pv-val{font-size:17px;font-weight:600;letter-spacing:-.3px;}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{padding:5px 12px;border-radius:100px;font-size:12px;border:1px solid var(--border2);cursor:pointer;color:var(--text2);transition:all .15s;user-select:none;}
+.tag:hover{border-color:var(--green);color:var(--green-text);}
+.tag.sel{background:var(--green-bg);border-color:var(--green);color:var(--green-text);font-weight:500;}
+.radio-cards{display:flex;gap:8px;flex-wrap:wrap;}
+.radio-card{padding:7px 14px;border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;}
+.radio-card:hover{border-color:var(--green);}
+.radio-card.sel{border-color:var(--green);background:var(--green-bg);color:var(--green-text);font-weight:500;}
+.upload-box{border:1px dashed var(--border2);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;color:var(--text3);font-size:12px;transition:all .15s;display:block;}
+.upload-box:hover{border-color:var(--green);background:var(--green-bg);color:var(--green-text);}
+.upload-box.done{border-color:var(--green);background:var(--green-bg);color:var(--green-text);border-style:solid;}
+.progress{background:var(--surface2);border-radius:4px;height:6px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;background:var(--green);transition:width .4s;}
+.search-row{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;}
+.search-row input{flex:1;min-width:160px;}
+.mini-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.mini-label{font-size:12px;color:var(--text2);width:78px;flex-shrink:0;}
+.mini-bg{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.mini-fill{height:100%;border-radius:3px;}
+.mini-val{font-size:11px;color:var(--text3);width:34px;text-align:right;}
+.alert-item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);}
+.alert-item:last-child{border-bottom:none;}
+.adot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.client-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.1rem;display:flex;gap:12px;align-items:flex-start;cursor:pointer;transition:box-shadow .15s;box-shadow:var(--shadow);}
+.client-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.1);}
+.detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1.25rem;}
+.ds{background:var(--surface2);border-radius:var(--radius);padding:.85rem;}
+.ds-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:4px;}
+.ds-val{font-size:18px;font-weight:600;letter-spacing:-.3px;}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:110px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar-rect{width:100%;border-radius:4px 4px 0 0;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:center;justify-content:center;padding:1.5rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surface);z-index:1;}
+.modal-title{font-size:15px;font-weight:600;}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;line-height:1;padding:4px;}
+.modal-body{padding:1.5rem;}
+.cron-wrap{overflow-x:auto;}
+.cron-table{width:100%;border-collapse:collapse;font-size:12px;font-family:'DM Mono',monospace;}
+.cron-table th{background:var(--surface2);padding:7px 10px;text-align:left;font-weight:500;color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);}
+.cron-table td{padding:7px 10px;border-bottom:1px solid var(--border);}
+.cron-table tr:last-child td{border-bottom:none;}
+.timeline{display:flex;flex-direction:column;}
+.tl-item{display:flex;gap:12px;}
+.tl-left{display:flex;flex-direction:column;align-items:center;width:20px;}
+.tl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.tl-line{flex:1;width:1px;background:var(--border);min-height:12px;}
+.tl-body{flex:1;padding-bottom:14px;}
+.tl-date{font-size:11px;color:var(--text3);}
+.tl-desc{font-size:13px;color:var(--text);}
+.tl-amount{font-size:12px;font-weight:600;margin-top:2px;}
+.hamburger{display:none;background:none;border:none;cursor:pointer;padding:6px;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;}
+.overlay.open{display:block;}
+.av-1{background:#e6f7f1;color:#0e6e50;}.av-2{background:#eaf3fc;color:#1a5a9e;}.av-3{background:#fef6e4;color:#8a5800;}.av-4{background:#fdf0ee;color:#9b2e1f;}.av-5{background:#f3f0fe;color:#4a3a9e;}.av-6{background:#fef0f9;color:#9e2a7a;}
+/* Calculadora */
+.calc-box{background:var(--green-bg);border:1px solid rgba(26,158,114,.2);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1.5rem;}
+.calc-result{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:1rem;}
+.calc-item{background:var(--surface);border-radius:var(--radius);padding:.75rem;text-align:center;}
+.calc-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:4px;}
+.calc-val{font-size:16px;font-weight:600;}
+/* Etiquetas */
+.label-tag{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10px;font-weight:600;margin-left:4px;}
+@media(max-width:768px){.sidebar{transform:translateX(-100%);}.sidebar.open{transform:translateX(0);}.main{margin-left:0;}.metrics{grid-template-columns:1fr 1fr;}.detail-stats{grid-template-columns:1fr 1fr;}.preview-grid{grid-template-columns:1fr 1fr;}.grid2{grid-template-columns:1fr;}.hamburger{display:block;}.topbar{padding:.75rem 1rem;}.content{padding:1rem;}.calc-result{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="layout">
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg></div>
+    <div class="logo-text">Prest<span>App</span></div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="showScreen('dashboard',this)"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Inicio</div>
+    <div class="nav-item" onclick="showScreen('prestamos',this)"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>Préstamos</div>
+    <div class="nav-item" onclick="showScreen('clientes',this)"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Clientes</div>
+    <div class="nav-section">Análisis</div>
+    <div class="nav-item" onclick="showScreen('cobros',this)"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>Cobros</div>
+    <div class="nav-item" onclick="showScreen('reportes',this)"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>Reportes</div>
+    <div class="nav-item" onclick="openNuevo()"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Nuevo préstamo</div>
+  </div>
+  <div class="sidebar-footer">
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
+      <button class="btn btn-sm" onclick="exportarDatos()" style="width:100%;display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Exportar datos</button>
+      <label class="btn btn-sm" style="width:100%;display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;cursor:pointer;margin:0;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>Importar datos<input type="file" accept=".json" style="display:none;" onchange="importarDatos(this)"></label>
+    </div>
+    <div style="font-size:11px;color:var(--text3);">v3.0 · Datos locales</div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger" onclick="toggleSidebar()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+      <div><div class="topbar-title" id="topbar-title">Inicio</div><div class="topbar-sub" id="topbar-sub">Resumen general</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="theme-btn" onclick="toggleTheme()" style="background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:6px 10px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);font-family:'DM Sans',sans-serif;"><span id="theme-icon">🌙</span><span id="theme-label">Oscuro</span></button>
+      <button class="btn btn-primary btn-sm" onclick="openNuevo()">+ Nuevo préstamo</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- INICIO -->
+    <div class="screen active" id="screen-dashboard">
+      <!-- Calculadora rápida -->
+      <div class="calc-box">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--green-text);">⚡ Calculadora rápida</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;align-items:end;">
+          <div class="fg"><label>Monto ($)</label><input type="number" id="calc-mon" value="20000" oninput="calcRapida()"></div>
+          <div class="fg"><label>Tasa mensual (%)</label><input type="number" id="calc-tas" value="3" step="0.5" oninput="calcRapida()"></div>
+          <div class="fg"><label>Cuotas</label><input type="number" id="calc-cuo" value="6" min="1" oninput="calcRapida()"></div>
+          <div class="fg"><label>Sistema</label><select id="calc-sis" onchange="calcRapida()"><option value="simple">Simple</option><option value="frances">Francés</option><option value="aleman">Alemán</option></select></div>
+        </div>
+        <div class="calc-result">
+          <div class="calc-item"><div class="calc-label">Cuota mensual</div><div class="calc-val" id="calc-r-cuota">—</div></div>
+          <div class="calc-item"><div class="calc-label">Total a cobrar</div><div class="calc-val" id="calc-r-total">—</div></div>
+          <div class="calc-item"><div class="calc-label">Intereses totales</div><div class="calc-val" id="calc-r-int">—</div></div>
+          <div class="calc-item"><div class="calc-label">Tasa anual</div><div class="calc-val" id="calc-r-anual">—</div></div>
+        </div>
+      </div>
+      <!-- Resumen mensual -->
+      <div class="metrics" id="dash-metrics"></div>
+      <div class="grid2">
+        <div>
+          <div class="card-title" style="margin-bottom:.5rem;">Préstamos recientes</div>
+          <div class="table-wrap"><table><thead><tr><th style="width:28%">Cliente</th><th style="width:18%">Monto</th><th style="width:14%">Cuotas</th><th style="width:20%">Próx. venc.</th><th style="width:20%">Estado</th></tr></thead><tbody id="dash-tbody"></tbody></table></div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:.5rem;">Alertas</div>
+          <div class="card" style="padding:0;"><div id="alerts-list" style="padding:0 1.25rem;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRÉSTAMOS -->
+    <div class="screen" id="screen-prestamos">
+      <div class="search-row">
+        <input type="text" placeholder="Buscar préstamo..." id="search-prestamos" oninput="renderPrestamos()">
+        <select onchange="renderPrestamos()" id="filter-estado"><option value="">Todos los estados</option><option value="activo">Al día</option><option value="vencido">Vencido</option><option value="pendiente">Pendiente</option><option value="finalizado">Finalizado</option></select>
+        <select onchange="renderPrestamos()" id="filter-cat"><option value="">Todas las categorías</option><option value="personal">Personal</option><option value="comercial">Comercial</option><option value="familiar">Familiar</option><option value="urgente">Urgente</option><option value="otro">Otro</option></select>
+        <input type="date" id="filter-desde" onchange="renderPrestamos()" title="Desde">
+        <input type="date" id="filter-hasta" onchange="renderPrestamos()" title="Hasta">
+        <button class="btn btn-sm" onclick="limpiarFiltros()">✕ Limpiar</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th style="width:22%">Cliente</th><th style="width:13%">Monto</th><th style="width:11%">Cuotas</th><th style="width:15%">Próx. venc.</th><th style="width:10%">Tasa</th><th style="width:13%">Categoría</th><th style="width:11%">Estado</th><th style="width:5%"></th></tr></thead><tbody id="prestamos-tbody"></tbody></table></div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="screen" id="screen-clientes">
+      <div class="search-row">
+        <input type="text" placeholder="Buscar cliente..." id="search-clientes" oninput="renderClientes()">
+        <button class="btn btn-primary btn-sm" onclick="openNuevoCliente()">+ Nuevo cliente</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="clientes-grid"></div>
+    </div>
+
+    <!-- COBROS -->
+    <div class="screen" id="screen-cobros">
+      <div class="search-row">
+        <input type="text" placeholder="Buscar por cliente..." id="search-cobros" oninput="renderCobros()">
+        <input type="date" id="cobros-desde" onchange="renderCobros()" title="Desde">
+        <input type="date" id="cobros-hasta" onchange="renderCobros()" title="Hasta">
+        <button class="btn btn-sm" onclick="document.getElementById('cobros-desde').value='';document.getElementById('cobros-hasta').value='';renderCobros();">✕ Limpiar</button>
+      </div>
+      <div class="metrics" id="cobros-metrics"></div>
+      <div class="table-wrap"><table><thead><tr><th style="width:26%">Cliente</th><th style="width:18%">Fecha pago</th><th style="width:14%">Cuota #</th><th style="width:18%">Monto cobrado</th><th style="width:24%">Préstamo</th></tr></thead><tbody id="cobros-tbody"></tbody></table></div>
+    </div>
+
+    <!-- REPORTES -->
+    <div class="screen" id="screen-reportes">
+      <div class="metrics" id="rep-metrics"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-title">Cobros mensuales (últimos 6 meses)</div><div class="chart-bars" id="chart-cobros"></div><div style="display:flex;justify-content:space-around;margin-top:4px;" id="chart-cobros-labels"></div></div>
+        <div class="card"><div class="card-title">Capital prestado por mes</div><div class="chart-bars" id="chart-capital"></div><div style="display:flex;justify-content:space-around;margin-top:4px;" id="chart-capital-labels"></div></div>
+      </div>
+      <div class="card-title" style="margin-bottom:.5rem;">Rentabilidad por préstamo</div>
+      <div class="table-wrap"><table><thead><tr><th style="width:24%">Cliente</th><th style="width:16%">Capital</th><th style="width:16%">Intereses</th><th style="width:14%">Rentabilidad</th><th style="width:14%">Estado</th><th style="width:16%">Duración</th></tr></thead><tbody id="rep-tbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL NUEVO PRÉSTAMO -->
+<div class="modal-overlay" id="modal-nuevo">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Nuevo préstamo</div><button class="modal-close" onclick="cerrarNuevo()">×</button></div>
+    <div class="modal-body">
+      <div class="steps" id="nuevo-steps">
+        <div class="step-tab active" onclick="goStep(0)"><span class="step-n">1</span>Cliente</div>
+        <div class="step-tab" onclick="goStep(1)"><span class="step-n">2</span>Préstamo</div>
+        <div class="step-tab" onclick="goStep(2)"><span class="step-n">3</span>Garantía</div>
+        <div class="step-tab" onclick="goStep(3)"><span class="step-n">4</span>Avisos</div>
+        <div class="step-tab" onclick="goStep(4)"><span class="step-n">5</span>Confirmar</div>
+      </div>
+      <!-- PASO 1 -->
+      <div class="step-panel active" id="sp-0">
+        <div id="bx-mora" class="alert a-err">⚠ Este cliente tiene cuotas vencidas. Revisá antes de otorgar un nuevo préstamo.</div>
+        <div id="bx-dup" class="alert a-info">ℹ DNI ya registrado: <b id="dup-nm"></b>. El préstamo se vinculará a su perfil.</div>
+        <div class="grid2" style="gap:12px;">
+          <div class="fg"><label>Nombre completo <span class="req">*</span></label><input id="f-nom" placeholder="Nombre y apellido" oninput="vNom()"><span class="err-msg" id="e-nom">Ingresá nombre y apellido.</span></div>
+          <div class="fg"><label>DNI / CUIL <span class="req">*</span></label><input id="f-dni" placeholder="Ej: 28.456.789" oninput="vDni()"><span id="m-dni" class="ok-msg"></span></div>
+          <div class="fg"><label>Teléfono WhatsApp <span class="req">*</span></label><input id="f-tel" placeholder="+54 261 555-0100" oninput="vTel()"><span class="hint">Para recordatorios automáticos.</span><span class="err-msg" id="e-tel">Formato inválido.</span></div>
+          <div class="fg"><label>Email</label><input type="email" id="f-email" placeholder="nombre@email.com"></div>
+          <div class="fg full"><label>Domicilio</label><input id="f-dom" placeholder="Calle, número, ciudad"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="nextStep(0)">Siguiente →</button></div>
+      </div>
+      <!-- PASO 2 -->
+      <div class="step-panel" id="sp-1">
+        <div id="bx-tasa" class="alert a-warn">⚠ Tasa mayor a 15% mensual. Verificá antes de continuar.</div>
+        <div id="bx-cuotas-warn" class="alert a-warn">⚠ Más de 18 cuotas: mayor riesgo de impago a largo plazo.</div>
+        <div id="bx-monto-warn" class="alert a-warn">⚠ Monto mayor a $50.000: se recomienda agregar garantía.</div>
+        <div class="grid2" style="gap:12px;">
+          <div class="fg"><label>Moneda</label><div class="radio-cards"><div class="radio-card sel" id="rc-ars" onclick="setMon('ARS')">Pesos ARS</div><div class="radio-card" id="rc-usd" onclick="setMon('USD')">Dólares USD</div></div></div>
+          <div class="fg"><label>Sistema de amortización</label><select id="f-sis" onchange="calcPrev()"><option value="simple">Interés simple</option><option value="frances">Sistema francés</option><option value="aleman">Sistema alemán</option></select></div>
+          <div class="fg"><label>Monto a prestar <span class="req">*</span></label><input type="number" id="f-mon" value="20000" oninput="calcPrev()"></div>
+          <div class="fg"><label>Tasa de interés mensual (%)</label><input type="number" id="f-tas" value="3" step="0.5" oninput="calcPrev()"><span class="hint" id="h-tas">= 36% anual</span></div>
+          <div class="fg"><label>Cantidad de cuotas</label><input type="number" id="f-cuo" value="6" min="1" max="60" oninput="calcPrev()"></div>
+          <div class="fg"><label>Día fijo de cobro</label><select id="f-dia" onchange="calcPrev()"><option value="1">Día 1</option><option value="5">Día 5</option><option value="10">Día 10</option><option value="15">Día 15</option><option value="20">Día 20</option><option value="25">Día 25</option></select></div>
+          <div class="fg"><label>Fecha primera cuota</label><input type="date" id="f-fec" oninput="calcPrev()"></div>
+          <div class="fg"><label>Categoría</label><select id="f-cat"><option value="personal">Personal</option><option value="comercial">Comercial</option><option value="familiar">Familiar</option><option value="urgente">Urgente</option><option value="otro">Otro</option></select></div>
+          <div class="fg"><label>Interés por mora</label><select id="f-mora" onchange="tgMora()"><option value="no">No aplicar</option><option value="si">Sí, aplicar</option></select></div>
+          <div class="fg" id="mora-row" style="display:none;"><label>Tasa mora diaria (%)</label><input type="number" id="f-mpct" value="0.5" step="0.1" min="0" placeholder="Ej: 0.5"><span class="hint">Por día de atraso sobre el capital.</span></div>
+          <div class="fg full"><label>Observaciones</label><textarea id="f-obs" rows="2" placeholder="Notas sobre el préstamo..."></textarea></div>
+        </div>
+        <div style="margin-top:1rem;"><div class="card-title">Vista previa</div>
+          <div class="preview-grid"><div class="pv-item"><div class="pv-label">Cuota mensual</div><div class="pv-val" id="pv-c">—</div></div><div class="pv-item"><div class="pv-label">Total a devolver</div><div class="pv-val" id="pv-t">—</div></div><div class="pv-item"><div class="pv-label">Total intereses</div><div class="pv-val" id="pv-i">—</div></div><div class="pv-item"><div class="pv-label">Última cuota</div><div class="pv-val" id="pv-f">—</div></div></div>
+        </div>
+        <div class="btn-row"><button class="btn" onclick="goStep(0)">← Anterior</button><button class="btn btn-primary" onclick="nextStep(1)">Siguiente →</button></div>
+      </div>
+      <!-- PASO 3 -->
+      <div class="step-panel" id="sp-2">
+        <div class="fg" style="margin-bottom:14px;"><label>Tipo de garantía</label>
+          <div class="tag-row" id="g-tags"><span class="tag sel" onclick="setGar('ninguna')">Ninguna</span><span class="tag" onclick="setGar('garante')">Garante personal</span><span class="tag" onclick="setGar('mueble')">Bien mueble</span><span class="tag" onclick="setGar('inmueble')">Bien inmueble</span><span class="tag" onclick="setGar('cheque')">Cheque</span></div>
+        </div>
+        <div id="gp-ninguna"><div class="alert a-info show">ℹ Sin garantía. Recomendado solo para montos bajos o clientes de confianza.</div></div>
+        <div id="gp-garante" style="display:none;"><div class="grid2" style="gap:12px;">
+          <div class="fg"><label>Nombre del garante</label><input id="g-nom" placeholder="Nombre y apellido"></div>
+          <div class="fg"><label>DNI</label><input id="g-dni" placeholder="Ej: 30.123.456"></div>
+          <div class="fg"><label>Teléfono</label><input id="g-tel" placeholder="+54 261 ..."></div>
+          <div class="fg"><label>Relación</label><select id="g-rel"><option>Familiar</option><option>Amigo/a</option><option>Colega</option><option>Otro</option></select></div>
+          <div class="fg"><label>Foto DNI garante — frente</label><label class="upload-box" id="g-dnif" style="cursor:pointer;"><span id="g-dnif-span">+ Sacar o adjuntar foto</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'g-dnif','g-dnif-span')"></label></div>
+          <div class="fg"><label>Foto DNI garante — dorso</label><label class="upload-box" id="g-dnid" style="cursor:pointer;"><span id="g-dnid-span">+ Sacar o adjuntar foto</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'g-dnid','g-dnid-span')"></label></div>
+        </div></div>
+        <div id="gp-mueble" style="display:none;"><div class="grid2" style="gap:12px;">
+          <div class="fg full"><label>Descripción</label><input id="g-desc" placeholder="Ej: Moto Honda CB 150, año 2022"></div>
+          <div class="fg"><label>Valor estimado ($)</label><input type="number" id="g-val" placeholder="0"></div>
+          <div class="fg"><label>Foto del bien</label><label class="upload-box" id="gu3" style="cursor:pointer;"><span id="gu3-span">+ Adjuntar imagen</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'gu3','gu3-span')"></label></div>
+        </div></div>
+        <div id="gp-inmueble" style="display:none;"><div class="grid2" style="gap:12px;">
+          <div class="fg full"><label>Domicilio</label><input placeholder="Calle, número, ciudad"></div>
+          <div class="fg"><label>Valor estimado ($)</label><input type="number" placeholder="0"></div>
+          <div class="fg"><label>Nº escritura</label><input placeholder="Opcional"></div>
+        </div></div>
+        <div id="gp-cheque" style="display:none;"><div class="grid2" style="gap:12px;">
+          <div class="fg"><label>Banco</label><input placeholder="Ej: Banco Nación"></div>
+          <div class="fg"><label>Monto ($)</label><input type="number" placeholder="0"></div>
+          <div class="fg"><label>Fecha</label><input type="date"></div>
+          <div class="fg"><label>Foto del cheque</label><label class="upload-box" id="gu4" style="cursor:pointer;"><span id="gu4-span">+ Adjuntar imagen</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'gu4','gu4-span')"></label></div>
+        </div></div>
+        <div class="fg" style="margin-top:14px;"><label>Pagaré firmado</label><label class="upload-box" id="gu5" style="cursor:pointer;"><span id="gu5-span">+ Adjuntar foto o PDF del pagaré</span><input type="file" accept="image/*,.pdf" style="display:none;" onchange="previewPhoto(this,'gu5','gu5-span')"></label></div>
+        <div class="btn-row"><button class="btn" onclick="goStep(1)">← Anterior</button><button class="btn btn-primary" onclick="goStep(3)">Siguiente →</button></div>
+      </div>
+      <!-- PASO 4 -->
+      <div class="step-panel" id="sp-3">
+        <div class="grid2" style="gap:12px;">
+          <div class="fg"><label>Canal de recordatorio</label><div class="tag-row"><span class="tag sel" id="rt-wsp" onclick="tgCh('wsp')">WhatsApp</span><span class="tag" id="rt-sms" onclick="tgCh('sms')">SMS</span><span class="tag" id="rt-email" onclick="tgCh('email')">Email</span></div></div>
+          <div class="fg"><label>Recordatorio si no paga</label><select><option>Al día siguiente</option><option>A los 3 días</option><option>No enviar</option></select></div>
+          <div class="fg"><label>Días de anticipación</label><input type="number" id="r-dias" value="3" min="1" max="30" placeholder="Ej: 3" oninput="updMsg()"><span class="hint">Días antes del vencimiento que se envía el aviso.</span></div>
+          <div class="fg full"><label>Mensaje personalizado</label><textarea rows="3" id="r-msg" oninput="updMsg()">Hola {nombre}, te recordamos que el {fecha} vence tu cuota de ${monto}. ¡Gracias!</textarea><span class="hint">Variables: {nombre} {monto} {fecha} {cuota_num}</span></div>
+          <div class="fg full"><label>Vista previa</label><div style="background:var(--surface2);border-radius:var(--radius);padding:11px 13px;font-size:13px;line-height:1.6;" id="msg-prev">—</div></div>
+        </div>
+        <div class="btn-row"><button class="btn" onclick="goStep(2)">← Anterior</button><button class="btn btn-primary" onclick="goStep(4)">Ver resumen →</button></div>
+      </div>
+      <!-- PASO 5 -->
+      <div class="step-panel" id="sp-4">
+        <div class="alert a-ok show">✓ Todo listo. Revisá y confirmá para guardar el préstamo.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;font-size:13px;">
+          <div><span style="color:var(--text3);">Cliente: </span><b id="s-nom">—</b></div>
+          <div><span style="color:var(--text3);">DNI: </span><b id="s-dni">—</b></div>
+          <div><span style="color:var(--text3);">Teléfono: </span><b id="s-tel">—</b></div>
+          <div><span style="color:var(--text3);">Garantía: </span><b id="s-gar">—</b></div>
+          <div><span style="color:var(--text3);">Categoría: </span><b id="s-cat">—</b></div>
+        </div>
+        <div class="preview-grid" style="margin-bottom:1rem;">
+          <div class="pv-item"><div class="pv-label">Monto</div><div class="pv-val" id="s-mon">—</div></div>
+          <div class="pv-item"><div class="pv-label">Cuota mensual</div><div class="pv-val" id="s-cuo">—</div></div>
+          <div class="pv-item"><div class="pv-label">Intereses totales</div><div class="pv-val" id="s-int">—</div></div>
+          <div class="pv-item"><div class="pv-label">Cuotas</div><div class="pv-val" id="s-ncuo">—</div></div>
+        </div>
+        <div class="card-title">Cronograma completo</div>
+        <div class="cron-wrap"><table class="cron-table"><thead><tr><th>#</th><th>Vencimiento</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody id="cron-b"></tbody></table></div>
+        <div class="btn-row"><button class="btn" onclick="goStep(3)">← Anterior</button><button class="btn btn-primary" onclick="guardarPrestamo()">Confirmar y guardar ✓</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE PRÉSTAMO -->
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <div class="modal-header"><div><div class="modal-title" id="det-title">Préstamo</div><div style="font-size:12px;color:var(--text3);" id="det-sub">—</div></div><button class="modal-close" onclick="closeModal('modal-detalle')">×</button></div>
+    <div class="modal-body">
+      <div class="detail-stats" id="det-stats"></div>
+      <div style="margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:5px;"><span>Avance</span><span id="det-prog-label">—</span></div>
+        <div class="progress"><div class="progress-fill" id="det-prog-bar" style="width:0%"></div></div>
+      </div>
+      <div class="grid2" style="gap:1rem;">
+        <div>
+          <div class="card-title">Cuotas <span style="font-size:11px;color:var(--text3);font-weight:400;">(tocá una para marcarla como pagada)</span></div>
+          <div class="cron-wrap"><table class="cron-table"><thead><tr><th>#</th><th>Vencimiento</th><th>Total</th><th>Pagado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody id="det-cuotas"></tbody></table></div>
+        </div>
+        <div>
+          <div class="card-title">Historial</div>
+          <div class="timeline" id="det-timeline"></div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <div class="card-title" style="margin-bottom:6px;">Notas rápidas</div>
+        <div style="display:flex;gap:8px;"><input type="text" id="nota-input" placeholder="Ej: Me dijo que paga el viernes..."><button class="btn btn-sm btn-primary" onclick="agregarNota()">+ Agregar</button></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:1rem;">
+        <button class="btn btn-sm" onclick="abrirRegistroPago()">💰 Registrar pago</button>
+        <button class="btn btn-sm" onclick="openEditar()">✏ Editar</button>
+        <button class="btn btn-sm" onclick="exportarPDF()">🖨 PDF</button>
+        <button class="btn btn-sm" onclick="enviarWhatsAppDetalle()">💬 WhatsApp</button>
+        <button class="btn btn-sm" onclick="abrirRefinanciar()">🔄 Refinanciar</button>
+        <button class="btn btn-sm btn-danger" onclick="eliminarPrestamo()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REGISTRO PAGO PARCIAL -->
+<div class="modal-overlay" id="modal-pago">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header"><div class="modal-title" id="pago-title">Registrar pago</div><button class="modal-close" onclick="closeModal('modal-pago')">×</button></div>
+    <div class="modal-body">
+      <div class="alert a-info show" style="margin-bottom:1rem;" id="pago-info">—</div>
+      <div class="fg" style="margin-bottom:12px;"><label>Monto cobrado ($)</label><input type="number" id="pago-monto" placeholder="Ingresá el monto recibido"><span class="hint" id="pago-hint">Dejá vacío o ingresá el monto total para marcarla como pagada completa.</span></div>
+      <div class="btn-row"><button class="btn" onclick="closeModal('modal-pago')">Cancelar</button><button class="btn btn-primary" onclick="confirmarPago()">Confirmar pago ✓</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REFINANCIAR -->
+<div class="modal-overlay" id="modal-refinanciar">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header"><div class="modal-title">Refinanciar préstamo</div><button class="modal-close" onclick="closeModal('modal-refinanciar')">×</button></div>
+    <div class="modal-body">
+      <div class="alert a-warn show" style="margin-bottom:1rem;">⚠ Se reestructurarán las cuotas pendientes. Los pagos ya realizados se conservan.</div>
+      <div id="ref-info" style="font-size:13px;color:var(--text2);margin-bottom:1rem;"></div>
+      <div class="grid2" style="gap:12px;">
+        <div class="fg"><label>Nueva tasa mensual (%)</label><input type="number" id="ref-tas" step="0.5" placeholder="Ej: 3"><span class="hint" id="ref-hint-tas"></span></div>
+        <div class="fg"><label>Nuevas cuotas pendientes</label><input type="number" id="ref-cuo" min="1" placeholder="Ej: 6"></div>
+        <div class="fg full"><label>Motivo</label><input id="ref-motivo" placeholder="Ej: Cliente solicitó extensión de plazo"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="closeModal('modal-refinanciar')">Cancelar</button><button class="btn btn-primary" onclick="confirmarRefinanciar()">Aplicar refinanciación ✓</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PRÉSTAMO -->
+<div class="modal-overlay" id="modal-editar">
+  <div class="modal">
+    <div class="modal-header"><div><div class="modal-title">Editar préstamo</div><div style="font-size:12px;color:var(--text3);" id="edit-sub">—</div></div><button class="modal-close" onclick="closeModal('modal-editar')">×</button></div>
+    <div class="modal-body">
+      <div class="alert a-info show" style="margin-bottom:1rem;">ℹ Al guardar se recalcula el cronograma. Los pagos ya registrados se conservan.</div>
+      <div class="grid2" style="gap:12px;">
+        <div class="fg"><label>Cliente</label><input id="e-nom" disabled style="background:var(--surface2);color:var(--text2);cursor:not-allowed;"></div>
+        <div class="fg"><label>Moneda</label><div class="radio-cards"><div class="radio-card sel" id="erc-ars" onclick="setEditMon('ARS')">Pesos ARS</div><div class="radio-card" id="erc-usd" onclick="setEditMon('USD')">Dólares USD</div></div></div>
+        <div class="fg"><label>Sistema de amortización</label><select id="e-sis" onchange="calcEditPrev()"><option value="simple">Interés simple</option><option value="frances">Sistema francés</option><option value="aleman">Sistema alemán</option></select></div>
+        <div class="fg"><label>Monto prestado <span class="req">*</span></label><input type="number" id="e-mon" oninput="calcEditPrev()"></div>
+        <div class="fg"><label>Tasa mensual (%)</label><input type="number" id="e-tas" step="0.5" oninput="calcEditPrev()"><span class="hint" id="eh-tas"></span></div>
+        <div class="fg"><label>Cuotas</label><input type="number" id="e-cuo" min="1" max="60" oninput="calcEditPrev()"></div>
+        <div class="fg"><label>Día de cobro</label><select id="e-dia" onchange="calcEditPrev()"><option value="1">Día 1</option><option value="5">Día 5</option><option value="10">Día 10</option><option value="15">Día 15</option><option value="20">Día 20</option><option value="25">Día 25</option></select></div>
+        <div class="fg"><label>Fecha primera cuota</label><input type="date" id="e-fec" oninput="calcEditPrev()"></div>
+        <div class="fg"><label>Categoría</label><select id="e-cat"><option value="personal">Personal</option><option value="comercial">Comercial</option><option value="familiar">Familiar</option><option value="urgente">Urgente</option><option value="otro">Otro</option></select></div>
+        <div class="fg"><label>Garantía</label><select id="e-gar"><option value="ninguna">Ninguna</option><option value="garante">Garante personal</option><option value="mueble">Bien mueble</option><option value="inmueble">Bien inmueble</option><option value="cheque">Cheque</option></select></div>
+        <div class="fg"><label>Interés por mora</label><select id="e-mora" onchange="tgEditMora()"><option value="no">No aplicar</option><option value="si">Sí, aplicar</option></select></div>
+        <div class="fg" id="emora-row" style="display:none;"><label>Tasa mora diaria (%)</label><input type="number" id="e-mpct" value="0.5" step="0.1" min="0"></div>
+        <div class="fg full"><label>Observaciones</label><textarea id="e-obs" rows="2"></textarea></div>
+      </div>
+      <div style="margin-top:1rem;"><div class="card-title" style="margin-bottom:.5rem;">Vista previa actualizada</div>
+        <div class="preview-grid"><div class="pv-item"><div class="pv-label">Cuota mensual</div><div class="pv-val" id="epv-c">—</div></div><div class="pv-item"><div class="pv-label">Total a devolver</div><div class="pv-val" id="epv-t">—</div></div><div class="pv-item"><div class="pv-label">Intereses</div><div class="pv-val" id="epv-i">—</div></div><div class="pv-item"><div class="pv-label">Última cuota</div><div class="pv-val" id="epv-f">—</div></div></div>
+      </div>
+      <div style="margin-top:1rem;"><div class="card-title" style="margin-bottom:.5rem;">Nuevo cronograma</div>
+        <div class="cron-wrap"><table class="cron-table"><thead><tr><th>#</th><th>Vencimiento</th><th>Capital</th><th>Interés</th><th>Total</th><th>Estado</th></tr></thead><tbody id="ecron-b"></tbody></table></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="closeModal('modal-editar')">Cancelar</button><button class="btn btn-primary" onclick="guardarEdicion()">Guardar cambios ✓</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO CLIENTE -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Nuevo cliente</div><button class="modal-close" onclick="closeModal('modal-cliente')">×</button></div>
+    <div class="modal-body">
+      <div class="grid2" style="gap:12px;">
+        <div class="fg"><label>Nombre completo <span class="req">*</span></label><input id="nc-nom" placeholder="Nombre y apellido"></div>
+        <div class="fg"><label>DNI / CUIL</label><input id="nc-dni" placeholder="Ej: 28.456.789"></div>
+        <div class="fg"><label>Teléfono WhatsApp</label><input id="nc-tel" placeholder="+54 261 555-0100"></div>
+        <div class="fg"><label>Email</label><input type="email" id="nc-email" placeholder="nombre@email.com"></div>
+        <div class="fg full"><label>Domicilio</label><input id="nc-dom" placeholder="Calle, número, ciudad"></div>
+        <div class="fg"><label>Foto DNI — frente</label><label class="upload-box" id="nc-dnif" style="cursor:pointer;"><span id="nc-dnif-span">+ Sacar o adjuntar foto</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'nc-dnif','nc-dnif-span')"></label></div>
+        <div class="fg"><label>Foto DNI — dorso</label><label class="upload-box" id="nc-dnid" style="cursor:pointer;"><span id="nc-dnid-span">+ Sacar o adjuntar foto</span><input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewPhoto(this,'nc-dnid','nc-dnid-span')"></label></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="closeModal('modal-cliente')">Cancelar</button><button class="btn btn-primary" onclick="guardarCliente()">Guardar cliente</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR CLIENTE -->
+<div class="modal-overlay" id="modal-editar-cliente">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Editar cliente</div><button class="modal-close" onclick="closeModal('modal-editar-cliente')">×</button></div>
+    <div class="modal-body">
+      <div class="grid2" style="gap:12px;">
+        <div class="fg"><label>Nombre completo <span class="req">*</span></label><input id="ec-nom" placeholder="Nombre y apellido"></div>
+        <div class="fg"><label>DNI / CUIL</label><input id="ec-dni" placeholder="Ej: 28.456.789"></div>
+        <div class="fg"><label>Teléfono WhatsApp</label><input id="ec-tel" placeholder="+54 261 555-0100"></div>
+        <div class="fg"><label>Email</label><input type="email" id="ec-email" placeholder="nombre@email.com"></div>
+        <div class="fg full"><label>Domicilio</label><input id="ec-dom" placeholder="Calle, número, ciudad"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="closeModal('modal-editar-cliente')">Cancelar</button><button class="btn btn-primary" onclick="guardarEdicionCliente()">Guardar cambios ✓</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PERFIL CLIENTE -->
+<div class="modal-overlay" id="modal-perfil-cliente">
+  <div class="modal">
+    <div class="modal-header"><div><div class="modal-title" id="pc-title">Perfil del cliente</div><div style="font-size:12px;color:var(--text3);" id="pc-sub">—</div></div><button class="modal-close" onclick="closeModal('modal-perfil-cliente')">×</button></div>
+    <div class="modal-body">
+      <div class="detail-stats" id="pc-stats" style="margin-bottom:1rem;"></div>
+      <div class="card-title" style="margin-bottom:.5rem;">Comportamiento de pago</div>
+      <div id="pc-comportamiento" style="margin-bottom:1rem;font-size:13px;color:var(--text2);background:var(--surface2);border-radius:var(--radius);padding:10px 12px;"></div>
+      <div class="card-title" style="margin-bottom:.5rem;">Préstamos históricos</div>
+      <div id="pc-prestamos"></div>
+      <div style="display:flex;gap:8px;margin-top:1rem;">
+        <button class="btn btn-sm" onclick="openEditarCliente()">✏ Editar datos</button>
+        <button class="btn btn-sm btn-danger" onclick="eliminarCliente()">Eliminar cliente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DB =====
+var DB={clientes:JSON.parse(localStorage.getItem('pa_clientes')||'[]'),prestamos:JSON.parse(localStorage.getItem('pa_prestamos')||'[]')};
+var mon='ARS',gar='ninguna',chs={wsp:true,sms:false,email:false};
+var curStep=0,curDetId=null,curClienteId=null,curPagoNum=null;
+var editMon='ARS';
+var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var catColors={personal:'#e6f7f1',comercial:'#eaf3fc',familiar:'#fef6e4',urgente:'#fdf0ee',otro:'#f3f0fe'};
+var catTextColors={personal:'#0e6e50',comercial:'#1a5a9e',familiar:'#8a5800',urgente:'#9b2e1f',otro:'#4a3a9e'};
+
+function saveDB(){localStorage.setItem('pa_clientes',JSON.stringify(DB.clientes));localStorage.setItem('pa_prestamos',JSON.stringify(DB.prestamos));}
+function fmt(n){return '$'+Math.round(n).toLocaleString('es-AR');}
+function fmtS(n,moneda){return (moneda==='USD'?'USD $':'$')+Math.round(n).toLocaleString('es-AR');}
+function fmtFecha(d){return d.getDate()+' '+meses[d.getMonth()]+' '+d.getFullYear();}
+function initials(name){var p=(name||'').trim().split(' ');return (p[0]?p[0][0]:'?')+(p[1]?p[1][0]:'').toUpperCase();}
+function avColor(i){return ['av-1','av-2','av-3','av-4','av-5','av-6'][i%6];}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function getCliente(id){return DB.clientes.find(function(c){return c.id===id;})||{};}
+
+// ===== CÁLCULOS =====
+function calcCuotas(monto,tasa,nc,sis){
+  var r=tasa/100,cuotaV,totalV,intV;
+  if(sis==='simple'){intV=monto*r*nc;totalV=monto+intV;cuotaV=totalV/nc;}
+  else if(sis==='frances'){cuotaV=(r===0)?monto/nc:monto*r*Math.pow(1+r,nc)/(Math.pow(1+r,nc)-1);totalV=cuotaV*nc;intV=totalV-monto;}
+  else{var tot=0,am=monto/nc;for(var i=1;i<=nc;i++){tot+=am+(monto-am*(i-1))*r;}totalV=tot;intV=tot-monto;cuotaV=tot/nc;}
+  return{cuotaV:cuotaV,totalV:totalV,intV:intV};
+}
+
+// FIX: Día fijo de cobro respetado correctamente
+function buildCronograma(monto,tasa,nc,sis,startDate,diaFijo){
+  var r=tasa/100,rows=[],saldo=monto;
+  var dia=parseInt(diaFijo)||startDate.getDate();
+  for(var i=0;i<nc;i++){
+    var d=new Date(startDate.getFullYear(),startDate.getMonth()+i,dia);
+    // Si el día no existe en ese mes (ej: 31 en abril), usar el último día
+    if(d.getDate()!==dia){d=new Date(startDate.getFullYear(),startDate.getMonth()+i+1,0);}
+    var cap,inte,tot;
+    if(sis==='simple'){tot=Math.round((monto+monto*r*nc)/nc);inte=Math.round(monto*r);cap=tot-inte;}
+    else if(sis==='frances'){var cv=(r===0)?monto/nc:monto*r*Math.pow(1+r,nc)/(Math.pow(1+r,nc)-1);inte=Math.round(saldo*r);cap=Math.round(cv-inte);tot=Math.round(cv);saldo-=cap;}
+    else{var am2=Math.round(monto/nc);inte=Math.round(saldo*r);cap=am2;tot=cap+inte;saldo-=cap;}
+    rows.push({num:i+1,fecha:new Date(d),cap:cap,inte:inte,tot:tot,pagado:false,pagoParcial:0});
+  }
+  return rows;
+}
+
+function estadoPrestamo(p){
+  var hoy=new Date();hoy.setHours(0,0,0,0);
+  var pendientes=p.cuotas.filter(function(c){return !c.pagado;});
+  if(pendientes.length===0) return 'finalizado';
+  var fv=new Date(pendientes[0].fecha);fv.setHours(0,0,0,0);
+  if(fv<hoy) return 'vencido';
+  if((fv-hoy)/(86400000)<=5) return 'pendiente';
+  return 'activo';
+}
+
+function badgeEstado(e){
+  var m={activo:'<span class="badge b-green">Al día</span>',vencido:'<span class="badge b-red">Vencido</span>',pendiente:'<span class="badge b-amber">Próximo</span>',finalizado:'<span class="badge b-gray">Finalizado</span>'};
+  return m[e]||'';
+}
+
+function catBadge(cat){
+  var c=catColors[cat]||'#f0efe9',t=catTextColors[cat]||'#6b6a64';
+  return '<span class="label-tag" style="background:'+c+';color:'+t+';">'+( cat||'—')+'</span>';
+}
+
+// ===== NAVEGACIÓN =====
+function showScreen(id,el){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  if(el) el.classList.add('active');
+  var titles={dashboard:'Inicio',prestamos:'Préstamos',clientes:'Clientes',cobros:'Cobros',reportes:'Reportes'};
+  var subs={dashboard:'Resumen general',prestamos:'Todos los préstamos',clientes:'Base de clientes',cobros:'Historial de pagos recibidos',reportes:'Análisis y métricas'};
+  document.getElementById('topbar-title').textContent=titles[id]||id;
+  document.getElementById('topbar-sub').textContent=subs[id]||'';
+  closeSidebar();
+  if(id==='dashboard') renderDashboard();
+  if(id==='prestamos') renderPrestamos();
+  if(id==='clientes') renderClientes();
+  if(id==='cobros') renderCobros();
+  if(id==='reportes') renderReportes();
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// ===== TEMA =====
+function toggleTheme(){
+  var isDark=document.body.classList.toggle('dark');
+  localStorage.setItem('pa_theme',isDark?'dark':'light');
+  document.getElementById('theme-icon').textContent=isDark?'☀️':'🌙';
+  document.getElementById('theme-label').textContent=isDark?'Claro':'Oscuro';
+}
+(function(){
+  var saved=localStorage.getItem('pa_theme');
+  var prefersDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if(saved==='dark'||((!saved)&&prefersDark)){
+    document.body.classList.add('dark');
+    setTimeout(function(){var i=document.getElementById('theme-icon'),l=document.getElementById('theme-label');if(i)i.textContent='☀️';if(l)l.textContent='Claro';},0);
+  }
+})();
+
+// ===== CALCULADORA RÁPIDA =====
+function calcRapida(){
+  var monto=parseFloat(document.getElementById('calc-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('calc-tas').value)||0;
+  var nc=parseInt(document.getElementById('calc-cuo').value)||1;
+  var sis=document.getElementById('calc-sis').value;
+  var res=calcCuotas(monto,tasa,nc,sis);
+  document.getElementById('calc-r-cuota').textContent='$'+Math.round(res.cuotaV).toLocaleString('es-AR');
+  document.getElementById('calc-r-total').textContent='$'+Math.round(res.totalV).toLocaleString('es-AR');
+  document.getElementById('calc-r-int').textContent='$'+Math.round(res.intV).toLocaleString('es-AR');
+  document.getElementById('calc-r-anual').textContent=Math.round(tasa*12)+'%';
+}
+
+// ===== NUEVO PRÉSTAMO =====
+function openNuevo(){resetNuevo();openModal('modal-nuevo');}
+
+// FIX: Confirmación al cerrar sin guardar
+function cerrarNuevo(){
+  if(document.getElementById('f-nom').value.trim()||document.getElementById('f-mon').value!=='20000'){
+    if(!confirm('¿Cerrar sin guardar? Se perderán los datos ingresados.')) return;
+  }
+  closeModal('modal-nuevo');
+}
+
+function resetNuevo(){
+  curStep=0;
+  document.querySelectorAll('.step-panel').forEach(function(p,i){p.classList.toggle('active',i===0);});
+  document.querySelectorAll('.step-tab').forEach(function(t,i){t.classList.remove('active','done');if(i===0)t.classList.add('active');});
+  ['f-nom','f-dni','f-tel','f-email','f-dom'].forEach(function(id){var el=document.getElementById(id);if(el){el.value='';el.className='';}});
+  document.getElementById('f-mon').value='20000';
+  document.getElementById('f-tas').value='3';
+  document.getElementById('f-cuo').value='6';
+  document.getElementById('f-obs').value='';
+  mon='ARS';gar='ninguna';
+  var nd=new Date();nd.setMonth(nd.getMonth()+1);
+  document.getElementById('f-fec').value=nd.toISOString().split('T')[0];
+  document.getElementById('rc-ars').classList.add('sel');document.getElementById('rc-usd').classList.remove('sel');
+  ['bx-mora','bx-dup','bx-tasa','bx-cuotas-warn','bx-monto-warn'].forEach(function(id){document.getElementById(id).classList.remove('show');});
+  setGar('ninguna');calcPrev();updMsg();
+}
+
+function goStep(n){
+  curStep=n;
+  document.querySelectorAll('.step-panel').forEach(function(p,i){p.classList.toggle('active',i===n);});
+  document.querySelectorAll('.step-tab').forEach(function(t,i){t.classList.remove('active','done');if(i===n)t.classList.add('active');else if(i<n)t.classList.add('done');});
+  if(n===4) buildSummary();
+}
+
+// FIX: Validación antes de avanzar pasos
+function nextStep(from){
+  if(from===0){
+    var nom=document.getElementById('f-nom').value.trim();
+    var tel=document.getElementById('f-tel').value.trim();
+    if(nom.split(' ').filter(Boolean).length<2){document.getElementById('e-nom').style.display='block';document.getElementById('f-nom').className='err';return;}
+    if(tel&&!/^\+?[\d\s\-\(\)]{8,}$/.test(tel)){document.getElementById('e-tel').style.display='block';document.getElementById('f-tel').className='err';return;}
+  }
+  if(from===1){
+    var monto=parseFloat(document.getElementById('f-mon').value)||0;
+    if(monto<=0){alert('Ingresá un monto válido.');return;}
+  }
+  goStep(from+1);
+}
+
+// ===== VALIDACIONES =====
+function vNom(){var v=document.getElementById('f-nom').value.trim();var ok=v.split(' ').filter(Boolean).length>=2;document.getElementById('e-nom').style.display=(v&&!ok)?'block':'none';document.getElementById('f-nom').className=v?(ok?'ok':'err'):'';}
+function vDni(){
+  var raw=document.getElementById('f-dni').value.replace(/\D/g,'');
+  var el=document.getElementById('f-dni'),msg=document.getElementById('m-dni');
+  document.getElementById('bx-mora').classList.remove('show');document.getElementById('bx-dup').classList.remove('show');
+  msg.style.display='none';el.className='';
+  if(raw.length>=7&&raw.length<=8){
+    var dup=DB.clientes.find(function(c){return c.dni&&c.dni.replace(/\D/g,'')==raw;});
+    if(dup){document.getElementById('dup-nm').textContent=dup.nombre;document.getElementById('bx-dup').classList.add('show');
+      var tieneVencidos=DB.prestamos.filter(function(p){return p.clienteId===dup.id&&estadoPrestamo(p)==='vencido';}).length>0;
+      if(tieneVencidos) document.getElementById('bx-mora').classList.add('show');
+      el.className='ok';msg.className='ok-msg';msg.textContent='Cliente encontrado: '+dup.nombre;msg.style.display='block';}
+    else{el.className='ok';}
+  } else if(raw.length>0){el.className='err';}
+}
+function vTel(){var v=document.getElementById('f-tel').value.trim();var ok=/^\+?[\d\s\-\(\)]{8,}$/.test(v);document.getElementById('e-tel').style.display=(v&&!ok)?'block':'none';document.getElementById('f-tel').className=v?(ok?'ok':'err'):'';}
+function setMon(m){mon=m;document.getElementById('rc-ars').classList.toggle('sel',m==='ARS');document.getElementById('rc-usd').classList.toggle('sel',m==='USD');calcPrev();}
+function tgMora(){document.getElementById('mora-row').style.display=document.getElementById('f-mora').value==='si'?'block':'none';}
+function tgEditMora(){var r=document.getElementById('emora-row');if(r)r.style.display=document.getElementById('e-mora').value==='si'?'block':'none';}
+
+function calcPrev(){
+  var monto=parseFloat(document.getElementById('f-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('f-tas').value)||0;
+  var nc=parseInt(document.getElementById('f-cuo').value)||1;
+  var sis=document.getElementById('f-sis').value;
+  var sym=mon==='USD'?'USD $':'$';
+  var res=calcCuotas(monto,tasa,nc,sis);
+  document.getElementById('pv-c').textContent=sym+Math.round(res.cuotaV).toLocaleString('es-AR');
+  document.getElementById('pv-t').textContent=sym+Math.round(res.totalV).toLocaleString('es-AR');
+  document.getElementById('pv-i').textContent=sym+Math.round(res.intV).toLocaleString('es-AR');
+  var fd=document.getElementById('f-fec').value;
+  var dia=document.getElementById('f-dia').value;
+  if(fd){var start=new Date(fd+'T00:00:00');var rows=buildCronograma(monto,tasa,nc,sis,start,dia);if(rows.length>0)document.getElementById('pv-f').textContent=fmtFecha(rows[rows.length-1].fecha);}
+  document.getElementById('bx-tasa').classList.toggle('show',tasa>15);
+  document.getElementById('bx-cuotas-warn').classList.toggle('show',nc>18);
+  document.getElementById('bx-monto-warn').classList.toggle('show',monto>50000);
+  document.getElementById('h-tas').textContent='= '+Math.round(tasa*12)+'% anual';
+}
+
+function setGar(t){
+  gar=t;
+  document.getElementById('g-tags').querySelectorAll('.tag').forEach(function(tag,i){var opts=['ninguna','garante','mueble','inmueble','cheque'];tag.classList.toggle('sel',opts[i]===t);});
+  ['ninguna','garante','mueble','inmueble','cheque'].forEach(function(x){var p=document.getElementById('gp-'+x);if(p)p.style.display=x===t?'block':'none';});
+}
+
+var chs={wsp:true,sms:false,email:false};
+function tgCh(c){chs[c]=!chs[c];document.getElementById('rt-'+c).classList.toggle('sel',chs[c]);}
+
+function updMsg(){
+  var msg=document.getElementById('r-msg').value;
+  var dias=parseInt(document.getElementById('r-dias').value)||3;
+  var nom=document.getElementById('f-nom').value||'María García';
+  var cuota=document.getElementById('pv-c').textContent||'$3.500';
+  var d=new Date();d.setDate(d.getDate()+dias+3);
+  var fecha=d.getDate()+' '+meses[d.getMonth()]+' '+d.getFullYear();
+  document.getElementById('msg-prev').textContent=msg.replace(/{nombre}/g,nom).replace(/{monto}/g,cuota).replace(/{fecha}/g,fecha).replace(/{cuota_num}/g,'próxima');
+}
+
+function buildSummary(){
+  var sym=mon==='USD'?'USD $':'$';
+  var monto=parseFloat(document.getElementById('f-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('f-tas').value)||0;
+  var nc=parseInt(document.getElementById('f-cuo').value)||1;
+  var sis=document.getElementById('f-sis').value;
+  var dia=document.getElementById('f-dia').value;
+  document.getElementById('s-nom').textContent=document.getElementById('f-nom').value||'—';
+  document.getElementById('s-dni').textContent=document.getElementById('f-dni').value||'—';
+  document.getElementById('s-tel').textContent=document.getElementById('f-tel').value||'—';
+  document.getElementById('s-gar').textContent=gar.charAt(0).toUpperCase()+gar.slice(1);
+  document.getElementById('s-cat').textContent=document.getElementById('f-cat').value||'—';
+  document.getElementById('s-mon').textContent=sym+Math.round(monto).toLocaleString('es-AR');
+  document.getElementById('s-cuo').textContent=document.getElementById('pv-c').textContent;
+  document.getElementById('s-int').textContent=document.getElementById('pv-i').textContent;
+  document.getElementById('s-ncuo').textContent=nc+' cuotas';
+  var fd=document.getElementById('f-fec').value;
+  var start=fd?new Date(fd+'T00:00:00'):new Date();
+  var rows=buildCronograma(monto,tasa,nc,sis,start,dia);
+  var tbody=document.getElementById('cron-b');tbody.innerHTML='';
+  rows.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r.num+'</td><td>'+fmtFecha(r.fecha)+'</td><td>'+sym+r.cap.toLocaleString('es-AR')+'</td><td>'+sym+r.inte.toLocaleString('es-AR')+'</td><td style="font-weight:600;">'+sym+r.tot.toLocaleString('es-AR')+'</td>';tbody.appendChild(tr);});
+}
+
+function guardarPrestamo(){
+  var nom=document.getElementById('f-nom').value.trim();
+  if(!nom){alert('Ingresá el nombre del cliente.');goStep(0);return;}
+  var monto=parseFloat(document.getElementById('f-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('f-tas').value)||0;
+  var nc=parseInt(document.getElementById('f-cuo').value)||1;
+  var sis=document.getElementById('f-sis').value;
+  var dia=document.getElementById('f-dia').value;
+  var fd=document.getElementById('f-fec').value;
+  var start=fd?new Date(fd+'T00:00:00'):new Date();
+  var raw=document.getElementById('f-dni').value.replace(/\D/g,'');
+  var dup=raw.length>=7?DB.clientes.find(function(c){return c.dni&&c.dni.replace(/\D/g,'')==raw;}):null;
+  var clienteId;
+  if(dup){clienteId=dup.id;}
+  else{var newC={id:uid(),nombre:nom,dni:document.getElementById('f-dni').value,tel:document.getElementById('f-tel').value,email:document.getElementById('f-email').value,dom:document.getElementById('f-dom').value,creado:new Date().toISOString()};DB.clientes.push(newC);clienteId=newC.id;}
+  var cuotas=buildCronograma(monto,tasa,nc,sis,start,dia);
+  var res=calcCuotas(monto,tasa,nc,sis);
+  var p={id:uid(),clienteId:clienteId,monto:monto,tasa:tasa,nc:nc,sis:sis,dia:dia,moneda:mon,garantia:gar,categoria:document.getElementById('f-cat').value,mora:document.getElementById('f-mora').value,moraPct:parseFloat(document.getElementById('f-mpct').value)||0.5,obs:document.getElementById('f-obs').value,cuotas:cuotas,totalDevolver:Math.round(res.totalV),totalIntereses:Math.round(res.intV),creado:new Date().toISOString(),historial:[{fecha:new Date().toISOString(),tipo:'creado',desc:'Préstamo creado por '+fmt(monto)}]};
+  DB.prestamos.push(p);saveDB();closeModal('modal-nuevo');renderDashboard();showToast('Préstamo guardado correctamente ✓');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  calcRapida();
+  var ps=DB.prestamos;
+  var hoy=new Date();var mesAct=hoy.getMonth(),anoAct=hoy.getFullYear();
+  var activos=ps.filter(function(p){return estadoPrestamo(p)!=='finalizado';});
+  var totalCapital=activos.reduce(function(a,p){return a+p.monto;},0);
+  var totalIntereses=ps.reduce(function(a,p){return a+p.totalIntereses;},0);
+  var vencidos=ps.filter(function(p){return estadoPrestamo(p)==='vencido';}).length;
+  // FIX: cobros reales desde DB
+  var cobrosEsteMes=0;
+  ps.forEach(function(p){p.cuotas.forEach(function(c){if(c.pagado&&c.fechaPago){var d=new Date(c.fechaPago);if(d.getMonth()===mesAct&&d.getFullYear()===anoAct)cobrosEsteMes+=c.tot;}});});
+  // Próxima semana
+  var enSemana=0;var limite=new Date();limite.setDate(limite.getDate()+7);limite.setHours(23,59,59);
+  ps.forEach(function(p){p.cuotas.forEach(function(c){if(!c.pagado){var fv=new Date(c.fecha);if(fv<=limite&&fv>=hoy)enSemana+=c.tot;}});});
+
+  document.getElementById('dash-metrics').innerHTML=
+    metricCard('Capital activo','$'+Math.round(totalCapital).toLocaleString('es-AR'),activos.length+' préstamos activos','neutral')+
+    metricCard('Intereses ganados','$'+Math.round(totalIntereses).toLocaleString('es-AR'),'Total acumulado','up')+
+    metricCard('Cobros este mes','$'+Math.round(cobrosEsteMes).toLocaleString('es-AR'),'Pagos recibidos','up')+
+    metricCard('Vence esta semana','$'+Math.round(enSemana).toLocaleString('es-AR'),vencidos+' con cuotas vencidas',vencidos>0?'down':'neutral');
+
+  var tbody=document.getElementById('dash-tbody');tbody.innerHTML='';
+  var recientes=ps.slice(-6).reverse();
+  if(recientes.length===0){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:2rem;">Sin préstamos. ¡Creá el primero!</td></tr>';}
+  recientes.forEach(function(p,i){
+    var cl=getCliente(p.clienteId);var est=estadoPrestamo(p);
+    var pagadas=p.cuotas.filter(function(c){return c.pagado;}).length;
+    var proxima=p.cuotas.find(function(c){return !c.pagado;});
+    var tr=document.createElement('tr');tr.onclick=function(){openDetalle(p.id);};
+    tr.innerHTML='<td><div class="person"><span class="avatar '+avColor(i)+'">'+initials(cl.nombre||'?')+'</span><div class="person-name">'+(cl.nombre||'—')+'</div></div></td>'
+      +'<td>'+(p.moneda==='USD'?'USD $':'$')+Math.round(p.monto).toLocaleString('es-AR')+'</td>'
+      +'<td>'+pagadas+' / '+p.nc+'</td>'
+      +'<td>'+(proxima?fmtFecha(new Date(proxima.fecha)):'—')+'</td>'
+      +'<td>'+badgeEstado(est)+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  // Alertas
+  var alertEl=document.getElementById('alerts-list');alertEl.innerHTML='';
+  var hoy2=new Date();hoy2.setHours(0,0,0,0);
+  ps.forEach(function(p){
+    var cl=getCliente(p.clienteId);
+    var tel=(cl.tel||'').replace(/\D/g,'');
+    if(tel.startsWith('0'))tel=tel.slice(1);
+    if(!tel.startsWith('54'))tel='54'+tel;
+    p.cuotas.forEach(function(c){
+      if(!c.pagado){
+        var fv=new Date(c.fecha);fv.setHours(0,0,0,0);
+        var diff=(fv-hoy2)/(1000*60*60*24);
+        var titulo,subtitulo,msg,color;
+        if(diff<0){titulo=(cl.nombre||'—')+' — cuota vencida';subtitulo='$'+c.tot.toLocaleString('es-AR')+' · hace '+Math.abs(Math.round(diff))+' día'+(Math.abs(Math.round(diff))===1?'':'s');msg='Hola '+(cl.nombre||'')+', tenés una cuota vencida de $'+c.tot.toLocaleString('es-AR')+'. Por favor comunicate para regularizar. ¡Gracias!';color='var(--red)';}
+        else if(diff<=5){titulo=(cl.nombre||'—')+' — vence en '+Math.round(diff)+' día'+(Math.round(diff)===1?'':'s');subtitulo='$'+c.tot.toLocaleString('es-AR')+' · '+fmtFecha(fv);msg='Hola '+(cl.nombre||'')+', te recordamos que el '+fmtFecha(fv)+' vence tu cuota de $'+c.tot.toLocaleString('es-AR')+'. ¡Gracias!';color='var(--amber)';}
+        else return;
+        var waUrl='https://wa.me/'+tel+'?text='+encodeURIComponent(msg);
+        var btnWa=tel&&tel.length>4?'<a href="'+waUrl+'" target="_blank" style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 10px;background:#25D366;color:white;border-radius:100px;font-size:11px;font-weight:600;text-decoration:none;">💬 Enviar por WhatsApp</a>':'<span style="font-size:11px;color:var(--text3);margin-top:4px;display:block;">Sin teléfono registrado</span>';
+        alertEl.innerHTML+='<div class="alert-item"><span class="adot" style="background:'+color+';margin-top:8px;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:500;">'+titulo+'</div><div style="font-size:11px;color:var(--text3);">'+subtitulo+'</div>'+btnWa+'</div></div>';
+      }
+    });
+  });
+  if(alertEl.innerHTML==='')alertEl.innerHTML='<div style="padding:1rem;font-size:13px;color:var(--text3);text-align:center;">Sin alertas pendientes ✓</div>';
+}
+
+function metricCard(label,val,sub,trend){return '<div class="metric"><div class="metric-label">'+label+'</div><div class="metric-value">'+val+'</div><div class="metric-change '+trend+'">'+sub+'</div></div>';}
+
+// ===== PRÉSTAMOS =====
+function limpiarFiltros(){['filter-desde','filter-hasta'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('filter-estado').value='';document.getElementById('filter-cat').value='';document.getElementById('search-prestamos').value='';renderPrestamos();}
+
+function renderPrestamos(){
+  var q=(document.getElementById('search-prestamos').value||'').toLowerCase();
+  var fe=document.getElementById('filter-estado').value;
+  var fc=document.getElementById('filter-cat').value;
+  var desde=document.getElementById('filter-desde').value;
+  var hasta=document.getElementById('filter-hasta').value;
+  var tbody=document.getElementById('prestamos-tbody');tbody.innerHTML='';
+  var list=DB.prestamos.filter(function(p){
+    var cl=getCliente(p.clienteId);
+    var match=(cl.nombre||'').toLowerCase().includes(q);
+    var est=estadoPrestamo(p);
+    var estMatch=!fe||est===fe;
+    var catMatch=!fc||(p.categoria||'personal')===fc;
+    var fd2=new Date(p.creado);
+    var desdeMatch=!desde||fd2>=new Date(desde+'T00:00:00');
+    var hastaMatch=!hasta||fd2<=new Date(hasta+'T23:59:59');
+    return match&&estMatch&&catMatch&&desdeMatch&&hastaMatch;
+  });
+  if(list.length===0){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:2rem;">Sin resultados.</td></tr>';return;}
+  list.forEach(function(p,i){
+    var cl=getCliente(p.clienteId);var est=estadoPrestamo(p);
+    var pagadas=p.cuotas.filter(function(c){return c.pagado;}).length;
+    var proxima=p.cuotas.find(function(c){return !c.pagado;});
+    var sym=p.moneda==='USD'?'USD $':'$';
+    var tr=document.createElement('tr');tr.onclick=function(){openDetalle(p.id);};
+    tr.innerHTML='<td><div class="person"><span class="avatar '+avColor(i)+'">'+initials(cl.nombre||'?')+'</span><div class="person-name">'+(cl.nombre||'—')+'</div></div></td>'
+      +'<td>'+sym+Math.round(p.monto).toLocaleString('es-AR')+'</td>'
+      +'<td>'+pagadas+' / '+p.nc+'</td>'
+      +'<td>'+(proxima?fmtFecha(new Date(proxima.fecha)):'—')+'</td>'
+      +'<td>'+p.tasa+'%</td>'
+      +'<td>'+catBadge(p.categoria||'personal')+'</td>'
+      +'<td>'+badgeEstado(est)+'</td>'
+      +'<td><button class="btn btn-sm" onclick="event.stopPropagation();openDetalle(\''+p.id+'\')">Ver</button></td>';
+    tbody.appendChild(tr);
+  });
+}
+
+// ===== DETALLE =====
+function openDetalle(id){
+  curDetId=id;
+  var p=DB.prestamos.find(function(x){return x.id===id;});if(!p) return;
+  var cl=getCliente(p.clienteId);var sym=fmtS(1,p.moneda).replace('1','').trim();
+  document.getElementById('det-title').textContent='Préstamo · '+(cl.nombre||'—');
+  document.getElementById('det-sub').textContent='Creado '+fmtFecha(new Date(p.creado))+' · '+(p.moneda==='USD'?'USD $':'$')+Math.round(p.monto).toLocaleString('es-AR')+' a '+p.nc+' cuotas · '+(p.categoria||'personal');
+  var pagadas=p.cuotas.filter(function(c){return c.pagado;});
+  var cobrado=pagadas.reduce(function(a,c){return a+c.tot+(c.pagoParcial||0);},0);
+  // Contar también pagos parciales de cuotas no totalmente pagadas
+  var parciales=p.cuotas.filter(function(c){return !c.pagado&&c.pagoParcial>0;}).reduce(function(a,c){return a+c.pagoParcial;},0);
+  cobrado+=parciales;
+  var pendiente=p.totalDevolver-cobrado;
+  document.getElementById('det-stats').innerHTML=
+    '<div class="ds"><div class="ds-label">Capital prestado</div><div class="ds-val">'+(p.moneda==='USD'?'USD $':'$')+Math.round(p.monto).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Total a devolver</div><div class="ds-val">'+(p.moneda==='USD'?'USD $':'$')+Math.round(p.totalDevolver).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Cobrado</div><div class="ds-val" style="color:var(--green);">'+(p.moneda==='USD'?'USD $':'$')+Math.round(cobrado).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Pendiente</div><div class="ds-val" style="color:'+(pendiente>0?'var(--red)':'var(--green)')+';">'+(p.moneda==='USD'?'USD $':'$')+Math.round(Math.max(0,pendiente)).toLocaleString('es-AR')+'</div></div>';
+  var pct=Math.round((pagadas.length/p.nc)*100);
+  document.getElementById('det-prog-bar').style.width=pct+'%';
+  document.getElementById('det-prog-label').textContent=pagadas.length+' de '+p.nc+' cuotas pagas';
+  // Cuotas con saldo parcial
+  var hoy=new Date();hoy.setHours(0,0,0,0);
+  var dtbody=document.getElementById('det-cuotas');dtbody.innerHTML='';
+  p.cuotas.forEach(function(c){
+    var fv=new Date(c.fecha);fv.setHours(0,0,0,0);
+    var est;
+    if(c.pagado){est='<span class="badge b-green">Pagada</span>';}
+    else if(fv<hoy){est='<span class="badge b-red">Vencida</span>';}
+    else if((fv-hoy)/86400000<=5){est='<span class="badge b-amber">Próxima</span>';}
+    else{est='<span class="badge b-gray">Pendiente</span>';}
+    var monSym=p.moneda==='USD'?'USD $':'$';
+    var pagadoCell=c.pagado?(monSym+c.tot.toLocaleString('es-AR')):(c.pagoParcial>0?'<span style="color:var(--amber);">'+monSym+(c.pagoParcial||0).toLocaleString('es-AR')+'</span>':'—');
+    var saldoCell=c.pagado?'<span style="color:var(--green);">✓</span>':(monSym+Math.max(0,c.tot-(c.pagoParcial||0)).toLocaleString('es-AR'));
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+c.num+'</td><td>'+fmtFecha(fv)+'</td><td style="font-weight:600;">'+monSym+c.tot.toLocaleString('es-AR')+'</td><td>'+pagadoCell+'</td><td>'+saldoCell+'</td><td>'+est+'</td>';
+    if(!c.pagado){tr.onclick=function(){abrirRegistroPago(c.num);};tr.style.cursor='pointer';tr.title='Clic para registrar pago';}
+    dtbody.appendChild(tr);
+  });
+  // Historial
+  var tl=document.getElementById('det-timeline');tl.innerHTML='';
+  var hist=[].concat(p.historial||[]).reverse();
+  hist.forEach(function(h,i){
+    var color=h.tipo==='creado'?'var(--blue)':h.tipo==='pago'?'var(--green)':h.tipo==='nota'?'var(--text3)':h.tipo==='edicion'?'var(--amber)':'var(--amber)';
+    var amt=(h.tipo==='pago'&&h.monto)?'<div class="tl-amount" style="color:var(--green);">+ '+(p.moneda==='USD'?'USD $':'$')+(h.monto||0).toLocaleString('es-AR')+'</div>':'';
+    tl.innerHTML+='<div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:'+color+';"></div>'+(i<hist.length-1?'<div class="tl-line"></div>':'')+'</div><div class="tl-body"><div class="tl-date">'+fmtFecha(new Date(h.fecha))+'</div><div class="tl-desc">'+h.desc+'</div>'+amt+'</div></div>';
+  });
+  document.getElementById('nota-input').value='';
+  openModal('modal-detalle');
+}
+
+// FIX: Pago parcial con saldo visible
+function abrirRegistroPago(numCuota){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var prox=numCuota?p.cuotas.find(function(c){return c.num===numCuota&&!c.pagado;}):p.cuotas.find(function(c){return !c.pagado;});
+  if(!prox){alert('No hay cuotas pendientes.');return;}
+  curPagoNum=prox.num;
+  var sym=p.moneda==='USD'?'USD $':'$';
+  var pagadoParcial=prox.pagoParcial||0;
+  var saldo=prox.tot-pagadoParcial;
+  document.getElementById('pago-title').textContent='Cuota #'+prox.num+' — '+fmtFecha(new Date(prox.fecha));
+  document.getElementById('pago-info').textContent='Total cuota: '+sym+prox.tot.toLocaleString('es-AR')+(pagadoParcial>0?' · Ya abonado: '+sym+pagadoParcial.toLocaleString('es-AR')+' · Saldo restante: '+sym+saldo.toLocaleString('es-AR'):'');
+  document.getElementById('pago-monto').value='';
+  document.getElementById('pago-monto').placeholder='Máx: '+sym+saldo.toLocaleString('es-AR');
+  openModal('modal-pago');
+}
+
+function confirmarPago(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var c=p.cuotas.find(function(x){return x.num===curPagoNum;});if(!c||c.pagado) return;
+  var sym=p.moneda==='USD'?'USD $':'$';
+  var input=document.getElementById('pago-monto').value;
+  var saldo=c.tot-(c.pagoParcial||0);
+  var monto=input===''?saldo:parseFloat(input);
+  if(isNaN(monto)||monto<=0){alert('Ingresá un monto válido.');return;}
+  if(monto>=saldo){
+    // Pago completo
+    c.pagado=true;c.fechaPago=new Date().toISOString();c.pagoParcial=(c.pagoParcial||0)+saldo;
+    p.historial.push({fecha:new Date().toISOString(),tipo:'pago',desc:'Cuota '+c.num+' pagada completa',monto:saldo});
+    showToast('Cuota '+c.num+' marcada como pagada ✓');
+  } else {
+    // Pago parcial
+    c.pagoParcial=(c.pagoParcial||0)+monto;
+    p.historial.push({fecha:new Date().toISOString(),tipo:'pago',desc:'Pago parcial cuota '+c.num+' — '+sym+monto.toLocaleString('es-AR')+' de '+sym+c.tot.toLocaleString('es-AR')+' (saldo: '+sym+(c.tot-c.pagoParcial).toLocaleString('es-AR')+')',monto:monto});
+    showToast('Pago parcial registrado: '+sym+monto.toLocaleString('es-AR')+' ✓');
+  }
+  saveDB();closeModal('modal-pago');openDetalle(curDetId);renderDashboard();
+}
+
+function agregarNota(){
+  var txt=document.getElementById('nota-input').value.trim();if(!txt) return;
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  p.historial.push({fecha:new Date().toISOString(),tipo:'nota',desc:'📝 '+txt});
+  saveDB();document.getElementById('nota-input').value='';openDetalle(curDetId);showToast('Nota agregada ✓');
+}
+
+function enviarWhatsAppDetalle(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var cl=getCliente(p.clienteId);
+  var tel=(cl.tel||'').replace(/\D/g,'');
+  if(tel.startsWith('0'))tel=tel.slice(1);
+  if(!tel.startsWith('54'))tel='54'+tel;
+  if(!tel||tel.length<10){alert('Este cliente no tiene teléfono registrado.');return;}
+  var proxima=p.cuotas.find(function(c){return !c.pagado;});
+  var sym=p.moneda==='USD'?'USD $':'$';
+  var msg=proxima?'Hola '+(cl.nombre||'')+', te recordamos que el '+fmtFecha(new Date(proxima.fecha))+' vence tu cuota de '+sym+proxima.tot.toLocaleString('es-AR')+'. ¡Gracias!':'Hola '+(cl.nombre||'')+', tu préstamo está completamente cancelado. ¡Muchas gracias!';
+  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function exportarPDF(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var cl=getCliente(p.clienteId);
+  var sym=p.moneda==='USD'?'USD $':'$';
+  var pagadas=p.cuotas.filter(function(c){return c.pagado;}).length;
+  var filas=p.cuotas.map(function(c){
+    var fv=new Date(c.fecha);
+    var saldoRest=c.pagado?0:Math.max(0,c.tot-(c.pagoParcial||0));
+    var pagadoAmt=c.pagado?c.tot:(c.pagoParcial||0);
+    var est=c.pagado?'✓ Pagada':(c.pagoParcial>0?'Parcial':'Pendiente');
+    return '<tr style="border-bottom:1px solid #eee"><td style="padding:6px 10px;">'+c.num+'</td><td style="padding:6px 10px;">'+fmtFecha(fv)+'</td><td style="padding:6px 10px;">'+sym+c.cap.toLocaleString('es-AR')+'</td><td style="padding:6px 10px;">'+sym+c.inte.toLocaleString('es-AR')+'</td><td style="padding:6px 10px;font-weight:600;">'+sym+c.tot.toLocaleString('es-AR')+'</td><td style="padding:6px 10px;">'+sym+pagadoAmt.toLocaleString('es-AR')+'</td><td style="padding:6px 10px;color:'+(c.pagado?'#1a9e72':c.pagoParcial>0?'#d4880a':'#888')+';">'+est+'</td></tr>';
+  }).join('');
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Préstamo · '+(cl.nombre||'')+'</title><style>body{font-family:sans-serif;padding:32px;color:#1a1a18;font-size:13px;}h1{font-size:20px;margin-bottom:4px;}h2{font-size:13px;color:#888;font-weight:400;margin-bottom:24px;}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}.stat{background:#f5f4f0;border-radius:8px;padding:12px;}.stat-label{font-size:10px;text-transform:uppercase;color:#888;margin-bottom:4px;}.stat-val{font-size:18px;font-weight:600;}table{width:100%;border-collapse:collapse;}th{background:#f5f4f0;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase;color:#888;}.footer{margin-top:32px;font-size:11px;color:#aaa;border-top:1px solid #eee;padding-top:12px;}</style></head><body><h1>Comprobante de préstamo</h1><h2>'+(cl.nombre||'')+(cl.dni?' · DNI '+cl.dni:'')+' · Categoría: '+(p.categoria||'personal')+'</h2><div class="stats"><div class="stat"><div class="stat-label">Capital prestado</div><div class="stat-val">'+sym+Math.round(p.monto).toLocaleString('es-AR')+'</div></div><div class="stat"><div class="stat-label">Total a devolver</div><div class="stat-val">'+sym+Math.round(p.totalDevolver).toLocaleString('es-AR')+'</div></div><div class="stat"><div class="stat-label">Tasa mensual</div><div class="stat-val">'+p.tasa+'%</div></div><div class="stat"><div class="stat-label">Cuotas pagas</div><div class="stat-val">'+pagadas+' / '+p.nc+'</div></div></div><table><thead><tr><th>#</th><th>Vencimiento</th><th>Capital</th><th>Interés</th><th>Total</th><th>Pagado</th><th>Estado</th></tr></thead><tbody>'+filas+'</tbody></table><div class="footer">Generado por PrestApp · '+fmtFecha(new Date())+'</div></body></html>';
+  var win=window.open('','_blank');win.document.write(html);win.document.close();win.print();
+}
+
+function eliminarPrestamo(){
+  if(!confirm('¿Eliminar este préstamo? Esta acción no se puede deshacer.')) return;
+  DB.prestamos=DB.prestamos.filter(function(p){return p.id!==curDetId;});
+  saveDB();closeModal('modal-detalle');renderDashboard();showToast('Préstamo eliminado.');
+}
+
+// ===== REFINANCIAR =====
+function abrirRefinanciar(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var pendientes=p.cuotas.filter(function(c){return !c.pagado;});
+  if(pendientes.length===0){alert('No hay cuotas pendientes para refinanciar.');return;}
+  var saldoRestante=pendientes.reduce(function(a,c){return a+c.tot-(c.pagoParcial||0);},0);
+  var sym=p.moneda==='USD'?'USD $':'$';
+  document.getElementById('ref-info').textContent='Cuotas pendientes: '+pendientes.length+' · Saldo a refinanciar: '+sym+Math.round(saldoRestante).toLocaleString('es-AR');
+  document.getElementById('ref-tas').value=p.tasa;
+  document.getElementById('ref-cuo').value=pendientes.length;
+  document.getElementById('ref-hint-tas').textContent='Tasa actual: '+p.tasa+'%';
+  document.getElementById('ref-motivo').value='';
+  openModal('modal-refinanciar');
+}
+
+function confirmarRefinanciar(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var nuevaTasa=parseFloat(document.getElementById('ref-tas').value)||p.tasa;
+  var nuevasCuotas=parseInt(document.getElementById('ref-cuo').value)||1;
+  var motivo=document.getElementById('ref-motivo').value||'Refinanciación';
+  var pagadas=p.cuotas.filter(function(c){return c.pagado;});
+  var pendientes=p.cuotas.filter(function(c){return !c.pagado;});
+  var saldoRestante=pendientes.reduce(function(a,c){return a+c.tot-(c.pagoParcial||0);},0);
+  var start=new Date(pendientes[0].fecha);
+  var nuevasCuotasArr=buildCronograma(saldoRestante,nuevaTasa,nuevasCuotas,p.sis,start,p.dia);
+  // Renumerar
+  nuevasCuotasArr.forEach(function(c,i){c.num=pagadas.length+i+1;});
+  p.cuotas=pagadas.concat(nuevasCuotasArr);
+  p.nc=pagadas.length+nuevasCuotas;
+  p.tasa=nuevaTasa;
+  var res=calcCuotas(saldoRestante,nuevaTasa,nuevasCuotas,p.sis);
+  p.totalDevolver=pagadas.reduce(function(a,c){return a+c.tot;},0)+Math.round(res.totalV);
+  p.totalIntereses=pagadas.reduce(function(a,c){return a+(c.inte||0);},0)+Math.round(res.intV);
+  p.historial.push({fecha:new Date().toISOString(),tipo:'refinanciacion',desc:'🔄 Refinanciación: '+motivo+' · Nueva tasa: '+nuevaTasa+'% · '+nuevasCuotas+' cuotas nuevas'});
+  saveDB();closeModal('modal-refinanciar');openDetalle(curDetId);renderDashboard();showToast('Préstamo refinanciado ✓');
+}
+
+// ===== EDITAR PRÉSTAMO =====
+var editMon='ARS';
+function openEditar(){
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var cl=getCliente(p.clienteId);
+  editMon=p.moneda||'ARS';
+  document.getElementById('edit-sub').textContent=(cl.nombre||'—')+' · creado '+fmtFecha(new Date(p.creado));
+  document.getElementById('e-nom').value=cl.nombre||'—';
+  document.getElementById('e-mon').value=p.monto;
+  document.getElementById('e-tas').value=p.tasa;
+  document.getElementById('e-cuo').value=p.nc;
+  document.getElementById('e-obs').value=p.obs||'';
+  document.getElementById('e-sis').value=p.sis||'simple';
+  document.getElementById('e-gar').value=p.garantia||'ninguna';
+  document.getElementById('e-mora').value=p.mora||'no';
+  document.getElementById('e-cat').value=p.categoria||'personal';
+  document.getElementById('e-dia').value=p.dia||'5';
+  var mpctEl=document.getElementById('e-mpct');if(mpctEl)mpctEl.value=p.moraPct||0.5;
+  tgEditMora();
+  var primeraFecha=p.cuotas&&p.cuotas[0]?new Date(p.cuotas[0].fecha):new Date();
+  document.getElementById('e-fec').value=primeraFecha.toISOString().split('T')[0];
+  document.getElementById('erc-ars').classList.toggle('sel',editMon==='ARS');
+  document.getElementById('erc-usd').classList.toggle('sel',editMon==='USD');
+  calcEditPrev();
+  closeModal('modal-detalle');openModal('modal-editar');
+}
+
+function setEditMon(m){editMon=m;document.getElementById('erc-ars').classList.toggle('sel',m==='ARS');document.getElementById('erc-usd').classList.toggle('sel',m==='USD');calcEditPrev();}
+
+function calcEditPrev(){
+  var monto=parseFloat(document.getElementById('e-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('e-tas').value)||0;
+  var nc=parseInt(document.getElementById('e-cuo').value)||1;
+  var sis=document.getElementById('e-sis').value;
+  var dia=document.getElementById('e-dia').value;
+  var sym=editMon==='USD'?'USD $':'$';
+  var res=calcCuotas(monto,tasa,nc,sis);
+  document.getElementById('epv-c').textContent=sym+Math.round(res.cuotaV).toLocaleString('es-AR');
+  document.getElementById('epv-t').textContent=sym+Math.round(res.totalV).toLocaleString('es-AR');
+  document.getElementById('epv-i').textContent=sym+Math.round(res.intV).toLocaleString('es-AR');
+  document.getElementById('eh-tas').textContent='= '+Math.round(tasa*12)+'% anual';
+  var fd=document.getElementById('e-fec').value;
+  if(fd){var d=new Date(fd+'T00:00:00');var rows=buildCronograma(monto,tasa,nc,sis,d,dia);if(rows.length>0)document.getElementById('epv-f').textContent=fmtFecha(rows[rows.length-1].fecha);}
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});
+  var fd2=document.getElementById('e-fec').value;
+  var start=fd2?new Date(fd2+'T00:00:00'):new Date();
+  var rows=buildCronograma(monto,tasa,nc,sis,start,dia);
+  var tbody=document.getElementById('ecron-b');tbody.innerHTML='';
+  rows.forEach(function(r){
+    var yaExiste=p&&p.cuotas&&p.cuotas.find(function(c){return c.num===r.num&&c.pagado;});
+    var estadoLabel=yaExiste?'<span class="badge b-green">Ya pagada</span>':'<span class="badge b-gray">Pendiente</span>';
+    var tr=document.createElement('tr');if(yaExiste)tr.style.opacity='0.55';
+    tr.innerHTML='<td>'+r.num+'</td><td>'+fmtFecha(r.fecha)+'</td><td>'+sym+r.cap.toLocaleString('es-AR')+'</td><td>'+sym+r.inte.toLocaleString('es-AR')+'</td><td style="font-weight:600;">'+sym+r.tot.toLocaleString('es-AR')+'</td><td>'+estadoLabel+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function guardarEdicion(){
+  var monto=parseFloat(document.getElementById('e-mon').value)||0;
+  var tasa=parseFloat(document.getElementById('e-tas').value)||0;
+  var nc=parseInt(document.getElementById('e-cuo').value)||1;
+  var sis=document.getElementById('e-sis').value;
+  var dia=document.getElementById('e-dia').value;
+  if(monto<=0){alert('Ingresá un monto válido.');return;}
+  var fd=document.getElementById('e-fec').value;
+  var start=fd?new Date(fd+'T00:00:00'):new Date();
+  var p=DB.prestamos.find(function(x){return x.id===curDetId;});if(!p) return;
+  var montoAnt=p.monto,tasaAnt=p.tasa,ncAnt=p.nc;
+  var nuevasCuotas=buildCronograma(monto,tasa,nc,sis,start,dia);
+  nuevasCuotas.forEach(function(c){var ant=p.cuotas.find(function(x){return x.num===c.num&&x.pagado;});if(ant){c.pagado=true;c.fechaPago=ant.fechaPago;c.pagoParcial=ant.pagoParcial||0;}else if(p.cuotas.find(function(x){return x.num===c.num&&x.pagoParcial>0;})){c.pagoParcial=p.cuotas.find(function(x){return x.num===c.num;}).pagoParcial;}});
+  var res=calcCuotas(monto,tasa,nc,sis);
+  var cambios=[];
+  if(montoAnt!==monto)cambios.push('monto: $'+Math.round(montoAnt).toLocaleString('es-AR')+' → $'+Math.round(monto).toLocaleString('es-AR'));
+  if(tasaAnt!==tasa)cambios.push('tasa: '+tasaAnt+'% → '+tasa+'%');
+  if(ncAnt!==nc)cambios.push('cuotas: '+ncAnt+' → '+nc);
+  p.monto=monto;p.tasa=tasa;p.nc=nc;p.sis=sis;p.dia=dia;p.moneda=editMon;
+  p.garantia=document.getElementById('e-gar').value;p.mora=document.getElementById('e-mora').value;
+  p.moraPct=parseFloat(document.getElementById('e-mpct')&&document.getElementById('e-mpct').value)||0.5;
+  p.obs=document.getElementById('e-obs').value;p.categoria=document.getElementById('e-cat').value;
+  p.cuotas=nuevasCuotas;p.totalDevolver=Math.round(res.totalV);p.totalIntereses=Math.round(res.intV);
+  // FIX: Historial detallado de cambios
+  p.historial.push({fecha:new Date().toISOString(),tipo:'edicion',desc:'✏ Préstamo editado'+(cambios.length?' — '+cambios.join(', '):'')});
+  saveDB();closeModal('modal-editar');openDetalle(curDetId);renderDashboard();showToast('Préstamo actualizado ✓');
+}
+
+// ===== CLIENTES =====
+var curClienteId=null;
+
+function renderClientes(){
+  var q=(document.getElementById('search-clientes').value||'').toLowerCase();
+  var grid=document.getElementById('clientes-grid');grid.innerHTML='';
+  var list=DB.clientes.filter(function(c){return (c.nombre||'').toLowerCase().includes(q)||(c.dni||'').includes(q);});
+  if(list.length===0){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text3);"><div style="font-size:32px;margin-bottom:.75rem;">👤</div><div style="font-size:14px;font-weight:500;color:var(--text2);">Sin clientes aún</div></div>';return;}
+  list.forEach(function(c,i){
+    var ps=DB.prestamos.filter(function(p){return p.clienteId===c.id;});
+    var deuda=ps.filter(function(p){return estadoPrestamo(p)!=='finalizado';}).reduce(function(a,p){return a+p.cuotas.filter(function(x){return !x.pagado;}).reduce(function(b,x){return b+x.tot-(x.pagoParcial||0);},0);},0);
+    var est=ps.length===0?'b-gray':ps.some(function(p){return estadoPrestamo(p)==='vencido';})?'b-red':ps.some(function(p){return estadoPrestamo(p)==='pendiente';})?'b-amber':'b-green';
+    var estLabel=ps.length===0?'Sin préstamos':ps.some(function(p){return estadoPrestamo(p)==='vencido';})?'Con mora':ps.some(function(p){return estadoPrestamo(p)==='pendiente';})?'Próximo venc.':'Al día';
+    var div=document.createElement('div');div.className='client-card';div.onclick=function(){openPerfilCliente(c.id);};
+    div.innerHTML='<span class="avatar '+avColor(i)+'" style="width:38px;height:38px;font-size:13px;">'+initials(c.nombre)+'</span>'
+      +'<div style="flex:1;"><div style="font-size:14px;font-weight:500;">'+c.nombre+'</div>'
+      +'<div style="font-size:12px;color:var(--text3);margin-top:2px;">'+(c.dni||'')+(c.tel?' · '+c.tel:'')+'</div>'
+      +'<div style="display:flex;gap:12px;margin-top:8px;"><span style="font-size:11px;color:var(--text3);">Préstamos: <b style="color:var(--text);">'+ps.length+'</b></span>'
+      +(deuda>0?'<span style="font-size:11px;color:var(--text3);">Deuda: <b style="color:var(--red);">$'+Math.round(deuda).toLocaleString('es-AR')+'</b></span>':'')
+      +'</div></div><span class="badge '+est+'">'+estLabel+'</span>';
+    grid.appendChild(div);
+  });
+}
+
+function openPerfilCliente(id){
+  curClienteId=id;
+  var c=DB.clientes.find(function(x){return x.id===id;});if(!c) return;
+  var ps=DB.prestamos.filter(function(p){return p.clienteId===id;});
+  var totalPrestado=ps.reduce(function(a,p){return a+p.monto;},0);
+  var totalCobrado=ps.reduce(function(a,p){return a+p.cuotas.filter(function(x){return x.pagado;}).reduce(function(b,x){return b+x.tot;},0)+(p.cuotas.filter(function(x){return !x.pagado&&x.pagoParcial>0;}).reduce(function(b,x){return b+(x.pagoParcial||0);},0));},0);
+  var totalIntereses=ps.reduce(function(a,p){return a+p.totalIntereses;},0);
+  var deudaActual=ps.filter(function(p){return estadoPrestamo(p)!=='finalizado';}).reduce(function(a,p){return a+p.cuotas.filter(function(x){return !x.pagado;}).reduce(function(b,x){return b+x.tot-(x.pagoParcial||0);},0);},0);
+  document.getElementById('pc-title').textContent=c.nombre;
+  document.getElementById('pc-sub').textContent=(c.dni||'')+(c.tel?' · '+c.tel:'')+(c.dom?' · '+c.dom:'');
+  document.getElementById('pc-stats').innerHTML=
+    '<div class="ds"><div class="ds-label">Total prestado</div><div class="ds-val">$'+Math.round(totalPrestado).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Total cobrado</div><div class="ds-val" style="color:var(--green);">$'+Math.round(totalCobrado).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Intereses ganados</div><div class="ds-val">$'+Math.round(totalIntereses).toLocaleString('es-AR')+'</div></div>'
+    +'<div class="ds"><div class="ds-label">Deuda actual</div><div class="ds-val" style="color:'+(deudaActual>0?'var(--red)':'var(--green)')+';">$'+Math.round(deudaActual).toLocaleString('es-AR')+'</div></div>';
+  var vencidos=ps.filter(function(p){return estadoPrestamo(p)==='vencido';}).length;
+  var finalizados=ps.filter(function(p){return estadoPrestamo(p)==='finalizado';}).length;
+  var comp=ps.length===0?'Sin préstamos registrados.':vencidos>0?'⚠ Tiene '+vencidos+' préstamo'+(vencidos>1?'s':'')+' con cuotas vencidas.':finalizados===ps.length?'✓ Excelente historial — todos los préstamos finalizados.':'✓ Al día con todos los pagos.';
+  document.getElementById('pc-comportamiento').textContent=comp;
+  var psList=document.getElementById('pc-prestamos');psList.innerHTML='';
+  if(ps.length===0){psList.innerHTML='<div style="color:var(--text3);font-size:13px;">Sin préstamos aún.</div>';}
+  else{ps.forEach(function(p){var sym=p.moneda==='USD'?'USD $':'$';var est=estadoPrestamo(p);var pagadas=p.cuotas.filter(function(c){return c.pagado;}).length;var div=document.createElement('div');div.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer;gap:8px;';div.innerHTML='<div><b>'+sym+Math.round(p.monto).toLocaleString('es-AR')+'</b> · '+pagadas+'/'+p.nc+' cuotas'+catBadge(p.categoria)+'</div>'+badgeEstado(est);div.onclick=function(){closeModal('modal-perfil-cliente');openDetalle(p.id);};psList.appendChild(div);});}
+  openModal('modal-perfil-cliente');
+}
+
+function openEditarCliente(){var c=DB.clientes.find(function(x){return x.id===curClienteId;});if(!c) return;document.getElementById('ec-nom').value=c.nombre||'';document.getElementById('ec-dni').value=c.dni||'';document.getElementById('ec-tel').value=c.tel||'';document.getElementById('ec-email').value=c.email||'';document.getElementById('ec-dom').value=c.dom||'';closeModal('modal-perfil-cliente');openModal('modal-editar-cliente');}
+
+function guardarEdicionCliente(){var nom=document.getElementById('ec-nom').value.trim();if(!nom){alert('Ingresá el nombre.');return;}var c=DB.clientes.find(function(x){return x.id===curClienteId;});if(!c) return;c.nombre=nom;c.dni=document.getElementById('ec-dni').value;c.tel=document.getElementById('ec-tel').value;c.email=document.getElementById('ec-email').value;c.dom=document.getElementById('ec-dom').value;saveDB();closeModal('modal-editar-cliente');renderClientes();renderDashboard();showToast('Cliente actualizado ✓');}
+
+function eliminarCliente(){var c=DB.clientes.find(function(x){return x.id===curClienteId;});if(!c) return;var ps=DB.prestamos.filter(function(p){return p.clienteId===curClienteId;});if(ps.length>0&&!confirm('Este cliente tiene '+ps.length+' préstamo(s). ¿Eliminar de todas formas?')) return;if(!confirm('¿Eliminar a '+c.nombre+'? Esta acción no se puede deshacer.')) return;DB.clientes=DB.clientes.filter(function(x){return x.id!==curClienteId;});saveDB();closeModal('modal-perfil-cliente');renderClientes();showToast('Cliente eliminado.');}
+
+function openNuevoCliente(){openModal('modal-cliente');}
+
+function guardarCliente(){var nom=document.getElementById('nc-nom').value.trim();if(!nom){alert('Ingresá el nombre.');return;}DB.clientes.push({id:uid(),nombre:nom,dni:document.getElementById('nc-dni').value,tel:document.getElementById('nc-tel').value,email:document.getElementById('nc-email').value,dom:document.getElementById('nc-dom').value,creado:new Date().toISOString()});saveDB();closeModal('modal-cliente');renderClientes();showToast('Cliente guardado ✓');['nc-nom','nc-dni','nc-tel','nc-email','nc-dom'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});}
+
+// ===== COBROS =====
+function renderCobros(){
+  var q=(document.getElementById('search-cobros').value||'').toLowerCase();
+  var desde=document.getElementById('cobros-desde').value;
+  var hasta=document.getElementById('cobros-hasta').value;
+  var cobros=[];
+  DB.prestamos.forEach(function(p){
+    var cl=getCliente(p.clienteId);var sym=p.moneda==='USD'?'USD $':'$';
+    p.cuotas.forEach(function(c){
+      // Cobros completos
+      if(c.pagado&&c.fechaPago){var fd=new Date(c.fechaPago);if(desde&&fd<new Date(desde+'T00:00:00'))return;if(hasta&&fd>new Date(hasta+'T23:59:59'))return;if(q&&!(cl.nombre||'').toLowerCase().includes(q))return;cobros.push({fecha:fd,clienteNombre:cl.nombre||'—',cuotaNum:c.num,monto:c.tot,sym:sym,prestamoId:p.id,montoPrestamo:p.monto,tipo:'completo'});}
+      // Pagos parciales (registrados en historial)
+    });
+    // También pagos parciales desde historial
+    (p.historial||[]).forEach(function(h){
+      if(h.tipo==='pago'&&h.monto&&h.desc&&h.desc.includes('parcial')){
+        var fd=new Date(h.fecha);if(desde&&fd<new Date(desde+'T00:00:00'))return;if(hasta&&fd>new Date(hasta+'T23:59:59'))return;if(q&&!(cl.nombre||'').toLowerCase().includes(q))return;
+        cobros.push({fecha:fd,clienteNombre:cl.nombre||'—',cuotaNum:'parcial',monto:h.monto,sym:sym,prestamoId:p.id,montoPrestamo:p.monto,tipo:'parcial'});
+      }
+    });
+  });
+  cobros.sort(function(a,b){return b.fecha-a.fecha;});
+  // Deduplicar (evitar doble conteo de pagos completos que también están en historial)
+  var totalCobrado=cobros.reduce(function(a,c){return a+c.monto;},0);
+  document.getElementById('cobros-metrics').innerHTML=
+    metricCard('Pagos encontrados',cobros.length+'','Según filtros','neutral')+
+    metricCard('Total cobrado','$'+Math.round(totalCobrado).toLocaleString('es-AR'),'En el período','up')+
+    metricCard('Promedio por cobro',cobros.length?'$'+Math.round(totalCobrado/cobros.length).toLocaleString('es-AR'):'—','','neutral')+
+    metricCard('Clientes distintos',[...new Set(cobros.map(function(c){return c.clienteNombre;}))].length+'','Con pagos','neutral');
+  var tbody=document.getElementById('cobros-tbody');tbody.innerHTML='';
+  if(cobros.length===0){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:2rem;">Sin cobros en el período.</td></tr>';return;}
+  cobros.forEach(function(c,i){var tr=document.createElement('tr');tr.onclick=function(){openDetalle(c.prestamoId);};tr.innerHTML='<td><div class="person"><span class="avatar '+avColor(i)+'">'+initials(c.clienteNombre)+'</span><div class="person-name">'+c.clienteNombre+'</div></div></td><td>'+fmtFecha(c.fecha)+'</td><td>Cuota #'+c.cuotaNum+(c.tipo==='parcial'?' <span style="font-size:10px;color:var(--amber-text);">(parcial)</span>':'')+'</td><td style="font-weight:600;color:var(--green);">'+c.sym+c.monto.toLocaleString('es-AR')+'</td><td style="color:var(--text3);">'+c.sym+Math.round(c.montoPrestamo).toLocaleString('es-AR')+'</td>';tbody.appendChild(tr);});
+}
+
+// ===== REPORTES — FIX: datos reales desde DB =====
+function renderReportes(){
+  var ps=DB.prestamos;
+  var totalCap=ps.reduce(function(a,p){return a+p.monto;},0);
+  var totalInt=ps.reduce(function(a,p){return a+p.totalIntereses;},0);
+  var mora=ps.length>0?Math.round(ps.filter(function(p){return estadoPrestamo(p)==='vencido';}).length/ps.length*100):0;
+  document.getElementById('rep-metrics').innerHTML=
+    metricCard('Capital prestado total','$'+Math.round(totalCap).toLocaleString('es-AR'),ps.length+' préstamos','neutral')+
+    metricCard('Intereses totales','$'+Math.round(totalInt).toLocaleString('es-AR'),'Ganancia bruta','up')+
+    metricCard('Tasa de morosidad',mora+'%',ps.filter(function(p){return estadoPrestamo(p)==='vencido';}).length+' préstamos vencidos',mora>0?'down':'up')+
+    metricCard('Clientes',DB.clientes.length+'','Total registrados','neutral');
+
+  // FIX: Gráficos con datos reales
+  var hoy=new Date();
+  var mesesChart=[],cobrosReal=[],capsReal=[];
+  for(var m=5;m>=0;m--){
+    var d=new Date(hoy.getFullYear(),hoy.getMonth()-m,1);
+    var mesNom=meses[d.getMonth()];var mes=d.getMonth();var anio=d.getFullYear();
+    mesesChart.push(mesNom);
+    var cobrosMes=0,capMes=0;
+    ps.forEach(function(p){
+      var fc=new Date(p.creado);if(fc.getMonth()===mes&&fc.getFullYear()===anio)capMes+=p.monto;
+      p.cuotas.forEach(function(c){if(c.pagado&&c.fechaPago){var fp=new Date(c.fechaPago);if(fp.getMonth()===mes&&fp.getFullYear()===anio)cobrosMes+=c.tot;}});
+      (p.historial||[]).forEach(function(h){if(h.tipo==='pago'&&h.monto&&h.desc&&h.desc.includes('parcial')){var fh=new Date(h.fecha);if(fh.getMonth()===mes&&fh.getFullYear()===anio)cobrosMes+=h.monto;}});
+    });
+    cobrosReal.push(cobrosMes);capsReal.push(capMes);
+  }
+  buildChart('chart-cobros','chart-cobros-labels',cobrosReal,mesesChart,'#1a9e72');
+  buildChart('chart-capital','chart-capital-labels',capsReal,mesesChart,'#2d7dd2');
+
+  var tbody=document.getElementById('rep-tbody');tbody.innerHTML='';
+  if(ps.length===0){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:2rem;">Sin datos aún.</td></tr>';return;}
+  ps.forEach(function(p,i){var cl=getCliente(p.clienteId);var sym=p.moneda==='USD'?'USD $':'$';var rent=p.monto>0?Math.round(p.totalIntereses/p.monto*100):0;var tr=document.createElement('tr');tr.innerHTML='<td><div class="person"><span class="avatar '+avColor(i)+'">'+initials(cl.nombre||'?')+'</span><div class="person-name">'+(cl.nombre||'—')+'</div></div></td><td>'+sym+Math.round(p.monto).toLocaleString('es-AR')+'</td><td>'+sym+Math.round(p.totalIntereses).toLocaleString('es-AR')+'</td><td style="color:var(--green);font-weight:600;">'+rent+'%</td><td>'+badgeEstado(estadoPrestamo(p))+'</td><td>'+p.nc+' meses</td>';tbody.appendChild(tr);});
+}
+
+function buildChart(barsId,labelsId,data,labels,color){
+  var max=Math.max.apply(null,data)||1;
+  var bars=document.getElementById(barsId);bars.innerHTML='';
+  var lbls=document.getElementById(labelsId);lbls.innerHTML='';
+  data.forEach(function(v,i){
+    var h=Math.round((v/max)*100);
+    var col=document.createElement('div');col.className='bar-col';
+    var valStr=v>0?'$'+(v/1000).toFixed(0)+'k':'—';
+    col.innerHTML='<div style="font-size:10px;color:var(--text3);">'+valStr+'</div><div class="bar-rect" style="height:'+h+'px;background:'+color+';opacity:'+(0.4+0.6*(i/5)).toFixed(2)+';"></div>';
+    bars.appendChild(col);
+    var l=document.createElement('span');l.textContent=labels[i];l.style.fontSize='10px';l.style.color='var(--text3)';lbls.appendChild(l);
+  });
+}
+
+// ===== EXPORTAR / IMPORTAR =====
+function exportarDatos(){
+  var datos={version:'3.0',fecha:new Date().toISOString(),clientes:DB.clientes,prestamos:DB.prestamos};
+  var blob=new Blob([JSON.stringify(datos,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);var a=document.createElement('a');
+  var f=new Date();a.href=url;a.download='PrestApp_'+f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0')+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  showToast('Datos exportados ✓');
+}
+
+function importarDatos(input){
+  if(!input.files||!input.files[0]) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{var d=JSON.parse(e.target.result);if(!d.clientes||!d.prestamos){alert('Archivo no válido.');return;}
+    if(!confirm('Se importarán '+d.clientes.length+' clientes y '+d.prestamos.length+' préstamos.\n⚠ Reemplazará los datos actuales. ¿Continuar?')){input.value='';return;}
+    DB.clientes=d.clientes;DB.prestamos=d.prestamos;saveDB();renderDashboard();showToast('Importación exitosa ✓');}
+    catch(err){alert('Error al leer el archivo.');}input.value='';
+  };reader.readAsText(input.files[0]);
+}
+
+// ===== HELPERS =====
+function previewPhoto(input,boxId,spanId){
+  var box=document.getElementById(boxId),span=document.getElementById(spanId);
+  if(!input.files||!input.files[0]) return;
+  var reader=new FileReader();
+  reader.onload=function(e){if(box){box.style.backgroundImage='url('+e.target.result+')';box.style.backgroundSize='cover';box.style.backgroundPosition='center';box.style.minHeight='80px';box.classList.add('done');}if(span){span.textContent='✓ '+input.files[0].name;span.style.background='rgba(255,255,255,.75)';span.style.borderRadius='4px';span.style.padding='2px 6px';}};
+  reader.readAsDataURL(input.files[0]);
+}
+
+function showToast(msg){var t=document.createElement('div');t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a18;color:white;padding:10px 20px;border-radius:100px;font-size:13px;font-weight:500;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);transition:opacity .3s;white-space:nowrap;';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.remove();},300);},2500);}
+
+// ===== DATOS DE EJEMPLO =====
+if(DB.prestamos.length===0&&DB.clientes.length===0){
+  DB.clientes=[
+    {id:'c1',nombre:'Carlos López',dni:'28.456.789',tel:'+54 261 555-0101',email:'',dom:'San Martín 456, Mendoza',creado:new Date(2026,0,1).toISOString()},
+    {id:'c2',nombre:'María Rodríguez',dni:'32.100.200',tel:'+54 261 555-0102',email:'maria@email.com',dom:'Belgrano 123, Mendoza',creado:new Date(2026,0,15).toISOString()},
+    {id:'c3',nombre:'Ana Pérez',dni:'30.987.654',tel:'+54 261 555-0103',email:'',dom:'',creado:new Date(2026,1,1).toISOString()}
+  ];
+  var start1=new Date(2026,0,1);var d1=buildCronograma(40000,2.5,6,'frances',start1,1);
+  d1[0].pagado=true;d1[0].fechaPago=new Date(2026,0,1).toISOString();
+  d1[1].pagado=true;d1[1].fechaPago=new Date(2026,1,1).toISOString();
+  d1[2].pagado=true;d1[2].fechaPago=new Date(2026,2,1).toISOString();
+  var r1=calcCuotas(40000,2.5,6,'frances');
+  DB.prestamos.push({id:'p1',clienteId:'c1',monto:40000,tasa:2.5,nc:6,sis:'frances',dia:'1',moneda:'ARS',garantia:'garante',categoria:'comercial',mora:'no',moraPct:0.5,obs:'',cuotas:d1,totalDevolver:Math.round(r1.totalV),totalIntereses:Math.round(r1.intV),creado:new Date(2026,0,1).toISOString(),historial:[{fecha:new Date(2026,0,1).toISOString(),tipo:'creado',desc:'Préstamo creado por $40.000'},{fecha:new Date(2026,0,1).toISOString(),tipo:'pago',desc:'Cuota 1 pagada completa',monto:d1[0].tot},{fecha:new Date(2026,1,1).toISOString(),tipo:'pago',desc:'Cuota 2 pagada completa',monto:d1[1].tot},{fecha:new Date(2026,2,1).toISOString(),tipo:'pago',desc:'Cuota 3 pagada completa',monto:d1[2].tot}]});
+  var start2=new Date(2026,1,1);var d2=buildCronograma(25000,3,12,'simple',start2,5);
+  d2[0].pagado=true;d2[0].fechaPago=new Date(2026,1,5).toISOString();
+  var r2=calcCuotas(25000,3,12,'simple');
+  DB.prestamos.push({id:'p2',clienteId:'c2',monto:25000,tasa:3,nc:12,sis:'simple',dia:'5',moneda:'ARS',garantia:'ninguna',categoria:'personal',mora:'si',moraPct:0.5,obs:'',cuotas:d2,totalDevolver:Math.round(r2.totalV),totalIntereses:Math.round(r2.intV),creado:new Date(2026,1,1).toISOString(),historial:[{fecha:new Date(2026,1,1).toISOString(),tipo:'creado',desc:'Préstamo creado por $25.000'},{fecha:new Date(2026,1,5).toISOString(),tipo:'pago',desc:'Cuota 1 pagada completa',monto:d2[0].tot}]});
+  var start3=new Date(2026,2,1);var d3=buildCronograma(18000,4,4,'simple',start3,15);
+  d3[0].pagoParcial=3000;
+  var r3=calcCuotas(18000,4,4,'simple');
+  DB.prestamos.push({id:'p3',clienteId:'c3',monto:18000,tasa:4,nc:4,sis:'simple',dia:'15',moneda:'ARS',garantia:'ninguna',categoria:'familiar',mora:'no',moraPct:0,obs:'',cuotas:d3,totalDevolver:Math.round(r3.totalV),totalIntereses:Math.round(r3.intV),creado:new Date(2026,2,1).toISOString(),historial:[{fecha:new Date(2026,2,1).toISOString(),tipo:'creado',desc:'Préstamo creado por $18.000'},{fecha:new Date(2026,2,15).toISOString(),tipo:'pago',desc:'Pago parcial cuota 1 — $3.000 de $'+Math.round(r3.totalV/4).toLocaleString('es-AR')+' (saldo: $'+(Math.round(r3.totalV/4)-3000).toLocaleString('es-AR')+')',monto:3000}]});
+  saveDB();
+}
+
+renderDashboard();
+calcRapida();
+</script>
+</body>
+</html>
